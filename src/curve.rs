@@ -23,15 +23,13 @@ pub fn duty_at(points: &[(f64, f64)], temp: f64) -> f64 {
     last.1
 }
 
-/// Sample a curve at each firmware point (20..59 °C of liquid).
-pub fn firmware_curve(points: &[(f64, f64)]) -> [u8; CURVE_POINTS] {
-    std::array::from_fn(|i| duty_at(points, (CURVE_MIN_C as usize + i) as f64).round() as u8)
+/// Sample a liquid curve at each firmware point (20..59 °C), never below `floor`.
+pub fn firmware_curve(liquid: &[(f64, f64)], floor: u8) -> [u8; CURVE_POINTS] {
+    std::array::from_fn(|i| {
+        let duty = duty_at(liquid, (CURVE_MIN_C as usize + i) as f64).round() as u8;
+        duty.max(floor)
+    })
 }
-
-/// Liquid-temperature baselines kept in the firmware. They are what the
-/// cooler follows on its own when nothing else drives it.
-pub const BASELINE_PUMP: &[(f64, f64)] = &[(30.0, 40.0), (40.0, 100.0)];
-pub const BASELINE_FAN: &[(f64, f64)] = &[(30.0, 20.0), (45.0, 100.0)];
 
 #[cfg(test)]
 mod tests {
@@ -47,10 +45,18 @@ mod tests {
 
     #[test]
     fn firmware_curve_spans_20_to_59() {
-        let c = firmware_curve(BASELINE_FAN);
+        let liquid = &[(30.0, 20.0), (45.0, 100.0)];
+        let c = firmware_curve(liquid, 0);
         assert_eq!(c[0], 20); // 20 °C
         assert_eq!(c[10], 20); // 30 °C
         assert_eq!(c[25], 100); // 45 °C
         assert_eq!(c[39], 100); // 59 °C
+    }
+
+    #[test]
+    fn firmware_curve_respects_floor() {
+        let c = firmware_curve(&[(30.0, 20.0), (45.0, 100.0)], 50);
+        assert_eq!(c[0], 50);
+        assert_eq!(c[39], 100);
     }
 }

@@ -27,15 +27,88 @@ small native daemon, written in Rust, that brings back temperature-based control
 
 Other Kraken models (X3, 2023, 2024) use a similar protocol and may be added later.
 
-## Building
+## How it works
+
+The Kraken firmware stores one duty curve per channel (pump, fans), indexed by **liquid**
+temperature. `kraken-mac` keeps a liquid baseline curve in the firmware and, once per second, reads
+the **CPU** temperature from the SMC and raises the floor of that curve when the CPU needs more
+cooling. The cooler always runs at whichever asks for more.
+
+- CPU temperature is smoothed: fast to rise, slow to fall, so short bursts don't rev the fans.
+- The device is only written to when the target changes by a few percent.
+- If the CPU sensor can't be read, or a temperature crosses the emergency threshold, pump and fans
+  go to 100 %.
+- If the daemon dies, the firmware keeps following the liquid baseline on its own. On a clean stop
+  the plain baseline is restored.
+- The device is reinitialized after sleep and when it is reconnected.
+
+Footprint: ~650 KB binary, ~3.5 MB of memory, no measurable CPU.
+
+## Install
+
+Requires Rust (`brew install rust` or [rustup](https://rustup.rs)).
 
 ```sh
 cargo build --release
-./target/release/kraken-mac --help
+./target/release/kraken-mac status          # check that the cooler and CPU sensor are found
+sudo ./target/release/kraken-mac install    # install as a launchd service, starts at boot
 ```
 
-Usage, configuration and installation as a background service will be documented as the features
-land.
+This installs:
+
+| Path | What |
+| --- | --- |
+| `/usr/local/bin/kraken-mac` | the binary |
+| `/usr/local/etc/kraken-mac.toml` | configuration (kept on reinstall) |
+| `/Library/LaunchDaemons/kraken-mac.plist` | launchd service |
+| `/var/log/kraken-mac.log` | log |
+
+To remove it: `sudo kraken-mac uninstall`.
+
+## Usage
+
+```
+kraken-mac status [--trace]       Show device and sensor status (read-only)
+kraken-mac run [--config PATH]    Run the control loop in the foreground
+sudo kraken-mac install           Install and start as a background service
+sudo kraken-mac uninstall         Stop and remove the background service
+kraken-mac set <pump|fan> <DUTY>  Set a fixed duty in % (clamped: pump 30-100, fan 20-100)
+kraken-mac restore                Load the liquid-temperature baseline curves
+kraken-mac print-config           Print the default configuration
+kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
+```
+
+`status` works while the service is running. `set` is for testing: the service overrides it on its
+next change.
+
+## Configuration
+
+Edit `/usr/local/etc/kraken-mac.toml`, then restart the service with
+`sudo launchctl kickstart -k system/kraken-mac`. The defaults (`kraken-mac print-config`):
+
+```toml
+interval_secs = 1.0
+cpu_sensor = "auto"          # or an SMC key such as "TC0P"
+cpu_emergency_c = 90.0
+liquid_emergency_c = 50.0
+
+[fan]                        # [temperature °C, duty %]
+cpu = [[55, 20], [75, 60], [85, 100]]
+liquid = [[30, 20], [45, 100]]
+
+[pump]
+cpu = [[55, 40], [80, 100]]
+liquid = [[30, 40], [40, 100]]
+```
+
+The pump never goes below 30 % and the fans below 20 %, the Kraken's own defaults.
+
+### CPU temperature on a Hackintosh
+
+The CPU temperature comes from the SMC, so a VirtualSMC sensor plugin must be loaded:
+`SMCProcessorAMD` (with `AMDRyzenCPUPowerManagement`) on AMD, `SMCProcessor` on Intel. `auto`
+tries the usual keys (`TC0P`, `TC0D`, ...). If none works, run `kraken-mac smc-dump T` to list the
+temperature keys and set `cpu_sensor` explicitly. Real Macs should also work, but are untested.
 
 ## Credits
 

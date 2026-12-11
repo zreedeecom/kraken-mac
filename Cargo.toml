@@ -10,7 +10,11 @@ categories = ["command-line-utilities", "hardware-support"]
 
 [dependencies]
 anyhow = "1.0.105"
-hidapi = { version = "2.6.7", default-features = false }
+hidapi = { version = "2.6.7", default-features = false, features = ["macos-shared-device"] }
+libc = "0.2.191"
+serde = { version = "1.0.230", features = ["derive"] }
+signal-hook = { version = "0.4.6", default-features = false }
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
 
 [profile.release]
 opt-level = 3
