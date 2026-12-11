@@ -216,8 +216,9 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
         return lcd_preview(value, std::env::args().nth(4), std::env::args().nth(5));
     }
     // With the service running, let it make the change so it redraws to match.
+    // A stale socket left by a crashed service is not answered: fall through.
     if let Some(key @ ("brightness" | "orientation")) = action
-        && std::path::Path::new(ipc::SOCKET_PATH).exists()
+        && std::os::unix::net::UnixStream::connect(ipc::socket_path()).is_ok()
     {
         let n: u16 = value
             .and_then(|v| v.trim_end_matches(['%', '°']).parse().ok())

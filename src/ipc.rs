@@ -21,6 +21,12 @@ use crate::config::Config;
 use crate::render::Readings;
 
 pub const SOCKET_PATH: &str = "/var/run/kraken-mac.sock";
+
+/// The socket path; `KRAKEN_MAC_SOCKET` overrides it for testing without root
+/// (launchd never sets it).
+pub fn socket_path() -> std::path::PathBuf {
+    std::env::var_os("KRAKEN_MAC_SOCKET").map_or_else(|| SOCKET_PATH.into(), Into::into)
+}
 /// Bumped on incompatible changes; clients should check it.
 pub const PROTOCOL: u32 = 1;
 
@@ -225,8 +231,12 @@ fn user_in_group(uid: libc::uid_t, group: libc::gid_t) -> bool {
 
 /// Client side: send one request and return the response body.
 pub fn request(body: &Value) -> Result<Value> {
-    let mut stream = UnixStream::connect(SOCKET_PATH).with_context(|| {
-        format!("cannot reach the service at {SOCKET_PATH}; is it installed and running?")
+    let path = socket_path();
+    let mut stream = UnixStream::connect(&path).with_context(|| {
+        format!(
+            "cannot reach the service at {}; is it installed and running?",
+            path.display()
+        )
     })?;
     stream.set_read_timeout(Some(APPLY_TIMEOUT + IO_TIMEOUT))?;
     let mut line = serde_json::to_vec(body)?;

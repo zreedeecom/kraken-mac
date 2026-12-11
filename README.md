@@ -162,6 +162,11 @@ who could edit the config with `sudo`). Every response carries `ok`, `protocol` 
 
 Try it by hand: `echo '{"cmd":"status"}' | nc -U /var/run/kraken-mac.sock`.
 
+To test a build without root and without touching the installed service, point both sides at
+another socket: `KRAKEN_MAC_SOCKET=/tmp/k.sock kraken-mac run --config ./test.toml`, and the same
+variable for `kraken-mac ctl ...`. Use `mode = "off"` in that config: the installed service owns
+the LCD.
+
 ## Configuration
 
 Edit `/etc/kraken-mac.toml` (`sudo nano /etc/kraken-mac.toml`), then apply it with

@@ -1,6 +1,6 @@
 //! The control loop: single thread, sole owner of the device handle.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -38,9 +38,9 @@ pub fn run(cfg: Config, path: PathBuf) -> Result<()> {
         config: Mutex::new(cfg.clone()),
     });
     let (tx, rx) = mpsc::channel();
-    let socket = Path::new(ipc::SOCKET_PATH);
+    let socket = ipc::socket_path();
     // The socket is a convenience: cooling runs without it.
-    let commands = match ipc::serve(socket, Arc::clone(&shared), tx) {
+    let commands = match ipc::serve(&socket, Arc::clone(&shared), tx) {
         Ok(()) => Some(rx),
         Err(e) => {
             log(&format!("control socket unavailable: {e:#}"));
@@ -56,7 +56,7 @@ pub fn run(cfg: Config, path: PathBuf) -> Result<()> {
     }
     d.shutdown();
     if commands.is_some() {
-        let _ = std::fs::remove_file(socket);
+        let _ = std::fs::remove_file(&socket);
     }
     Ok(())
 }
