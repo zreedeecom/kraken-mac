@@ -4,6 +4,7 @@ import SwiftUI
 struct MenuView: View {
     @ObservedObject var model: AppModel
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -28,6 +29,12 @@ struct MenuView: View {
             }
 
             Divider()
+            Picker("Appearance", selection: $appearance) {
+                ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: appearance) { $0.apply() }
+
             HStack {
                 Button("Curves…") {
                     openWindow(id: "curves")

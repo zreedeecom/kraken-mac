@@ -110,7 +110,9 @@ service runs, it takes control back within a couple of seconds.
 - the CPU temperature in the menu bar, with a warning sign when the service is missing, the Kraken
   is disconnected or the fans are forced to 100 %
 - readings, and the pump screen settings: mode, main reading, up to four more, brightness, rotation
-- a curve editor (Curves…): drag points, click empty space to add one, Apply to send
+- a curve editor (Curves…): drag points, click empty space to add one, Restore Defaults, Apply to
+  send
+- System, Light or Dark appearance
 - Open at login
 
 Build and install it (needs Xcode or the Command Line Tools; no sudo):
@@ -179,6 +181,7 @@ who could edit the config with `sudo`). Every response carries `ok`, `protocol` 
 | --- | --- |
 | `{"cmd":"status"}` | `status`: readings, targets, control state, LCD brightness and orientation |
 | `{"cmd":"get_config"}` | `config`: the config in use |
+| `{"cmd":"get_defaults"}` | `config`: the built-in defaults |
 | `{"cmd":"set_config","config":{...}}` | validates, saves to `/etc/kraken-mac.toml`, applies |
 | `{"cmd":"reload"}` | re-reads the config file |
 | `{"cmd":"lcd","brightness":50,"orientation":270}` | either field is optional |

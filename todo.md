@@ -81,7 +81,8 @@ fans up to ~1750 rpm at 100 %.
       status, LCD settings, curve editor, open at login. 👀 Luis tried it all: screen and curves
       apply live. Footprint 11 MB. Installed in /Applications
 - [ ] 👀 Open at login survives a reboot (ad-hoc signed `SMAppService.mainApp`)
-- [ ] Maybe: "Restore defaults" button in the curve editor; Spanish localization
+- [x] Restore Defaults in the curve editor (daemon `get_defaults`); System/Light/Dark appearance
+- [ ] 👀 Reinstall the daemon and try Restore Defaults + appearance (UI stays English: Luis)
 - [ ] Ad-hoc signing for personal use; Developer ID + notarization later
 - [ ] Homebrew tap, GitHub releases
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models

@@ -40,6 +40,8 @@ const ADMIN_GID: libc::gid_t = 80;
 pub enum Request {
     Status,
     GetConfig,
+    /// The built-in default config, for "restore defaults".
+    GetDefaults,
     SetConfig {
         config: Config,
     },
@@ -108,6 +110,7 @@ pub fn handle(
             let config = shared.config.lock().unwrap().clone();
             return ok(json!({ "config": config }));
         }
+        Request::GetDefaults => return ok(json!({ "config": Config::default() })),
         Request::SetConfig { config } => match config.validate() {
             Ok(()) => Command::SetConfig(config),
             Err(e) => return error(format!("invalid config: {e:#}")),
@@ -302,6 +305,18 @@ mod tests {
             other => Err(format!("unexpected {other:?}")),
         });
         assert_eq!(r["ok"], true, "{r}");
+    }
+
+    #[test]
+    fn defaults_are_open_to_everyone() {
+        let r = handle(
+            r#"{"cmd":"get_defaults"}"#,
+            false,
+            &shared(),
+            |_| unreachable!(),
+        );
+        let cfg: Config = serde_json::from_value(r["config"].clone()).unwrap();
+        assert_eq!(cfg, Config::default());
     }
 
     #[test]

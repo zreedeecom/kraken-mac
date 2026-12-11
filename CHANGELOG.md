@@ -10,6 +10,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 - Menu bar app (`app/`, SwiftUI): live status, pump screen settings, curve editor, open at
   login. `app/build.sh --install` builds an ad-hoc signed bundle into /Applications.
+- Menu bar app: Restore Defaults in the curve editor (from the service's new `get_defaults`
+  request) and a System / Light / Dark appearance setting.
 - Control socket at `/var/run/kraken-mac.sock` (JSON lines) for the upcoming menu bar app: live
   status, read and change the config, LCD brightness and orientation. Reads are open; changes need
   an administrator account.

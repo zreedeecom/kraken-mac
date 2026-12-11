@@ -59,6 +59,8 @@ struct CurvesView: View {
             }
 
             HStack {
+                Button("Restore Defaults") { restoreDefaults() }
+                    .help("Load the built-in \(channel.rawValue.lowercased()) curves; Apply to keep them")
                 Spacer()
                 Button("Revert") { load(model.config) }
                     .disabled(draft == base)
@@ -92,6 +94,16 @@ struct CurvesView: View {
         draft = config
         base = config
         error = nil
+    }
+
+    /// Put the default curves of the shown channel in the draft.
+    private func restoreDefaults() {
+        let shown = channel
+        model.defaults { defaults, message in
+            error = message
+            guard let defaults else { return }
+            if shown == .fan { draft?.fan = defaults.fan } else { draft?.pump = defaults.pump }
+        }
     }
 
     private func apply() {

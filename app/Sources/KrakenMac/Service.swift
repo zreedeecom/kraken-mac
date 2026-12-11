@@ -36,6 +36,16 @@ enum Service {
         return body.config
     }
 
+    static func defaults() throws -> Config {
+        do {
+            let (body, _): (ConfigBody, Header) = try send(Request(cmd: "get_defaults"))
+            return body.config
+        } catch ServiceError.failed(let message) where message.contains("unknown variant") {
+            throw ServiceError.failed(
+                "This needs a newer service: run sudo ./target/release/kraken-mac install.")
+        }
+    }
+
     static func setConfig(_ config: Config) throws {
         let _: (Empty, Header) = try send(Request(cmd: "set_config", config: config))
     }

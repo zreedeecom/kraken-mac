@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
     private var timer: Timer?
 
     init() {
+        DispatchQueue.main.async { Appearance.current.apply() }
         refresh()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         // .common keeps it running while the menu is open.
@@ -46,6 +47,19 @@ final class AppModel: ObservableObject {
     /// Send a new config; `done` gets an error message, or nil on success.
     func apply(_ config: Config, done: ((String?) -> Void)? = nil) {
         change(done: done) { try Service.setConfig(config) }
+    }
+
+    /// Fetch the built-in defaults; `done` gets them or an error message.
+    func defaults(done: @escaping (Config?, String?) -> Void) {
+        queue.async {
+            let result = Result { try Service.defaults() }
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let config): done(config, nil)
+                case .failure(let error): done(nil, error.localizedDescription)
+                }
+            }
+        }
     }
 
     func setLcd(brightness: Int? = nil, orientation: Int? = nil) {
