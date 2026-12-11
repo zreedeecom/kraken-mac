@@ -35,6 +35,7 @@ fans up to ~1750 rpm at 100 %.
       the daemon dies
 - [x] Smoothing + hysteresis + deadband; only write when the target really changes
 - [x] Sensor failure -> high duty; emergency thresholds -> 100 %
+- [x] Rewrite curves when the device reports less than we wrote (manual override, silent reset)
 - [x] Restore baseline curve on SIGTERM / SIGINT
 - [x] Re-init after wake from sleep and on USB reconnect
 - [x] launchd: LaunchDaemon (runs before login) with KeepAlive; `install` / `uninstall` commands
@@ -42,6 +43,9 @@ fans up to ~1750 rpm at 100 %.
       20 % / 40 % ~40 s after the load stops
 - [x] Footprint: 650 KB binary, 3.5 MB RSS, ~0 % CPU
 - [ ] 👀 Install with sudo, reboot, check it starts before login and survives sleep/wake
+
+- [ ] Log rotation for /var/log/kraken-mac.log (launchd keeps the file open: newsyslog alone
+      won't do; maybe log to a file the daemon reopens, or keep volume low)
 
 ## Phase 3: LCD
 

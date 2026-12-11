@@ -18,6 +18,12 @@ const FALL_TAU: f64 = 20.0;
 const DEADBAND_UP: u8 = 2;
 const DEADBAND_DOWN: u8 = 4;
 
+/// If the device reports a duty this far below what we wrote, for this many
+/// ticks in a row with no write in between, it has lost our curve (manual
+/// `restore`/`set`, internal reset, missed wake): rewrite it.
+const MISMATCH_TOLERANCE: u8 = 2;
+const MISMATCH_TICKS: u8 = 2;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Targets {
     pub fan: u8,
@@ -50,6 +56,7 @@ pub struct Controller {
     cfg: Config,
     cpu_smooth: Option<f64>,
     written: Option<Targets>,
+    mismatch_ticks: u8,
 }
 
 impl Controller {
@@ -58,6 +65,7 @@ impl Controller {
             cfg,
             cpu_smooth: None,
             written: None,
+            mismatch_ticks: 0,
         }
     }
 
@@ -121,11 +129,33 @@ impl Controller {
             Channel::Pump => w.pump = duty,
         }
         self.written = Some(w);
+        self.mismatch_ticks = 0;
+    }
+
+    /// Compare the duties the device reports with what we wrote. Returns true
+    /// (and forces a rewrite) when the device is running below our targets.
+    pub fn check_reported(&mut self, reported: Targets) -> bool {
+        let Some(written) = self.written else {
+            return false;
+        };
+        let low =
+            |ch: Channel| reported.get(ch).saturating_add(MISMATCH_TOLERANCE) < written.get(ch);
+        if !(low(Channel::Fan) || low(Channel::Pump)) {
+            self.mismatch_ticks = 0;
+            return false;
+        }
+        self.mismatch_ticks += 1;
+        if self.mismatch_ticks < MISMATCH_TICKS {
+            return false;
+        }
+        self.invalidate();
+        true
     }
 
     /// Forget what the device has (after reconnect or wake), forcing a write.
     pub fn invalidate(&mut self) {
         self.written = None;
+        self.mismatch_ticks = 0;
     }
 }
 
@@ -179,6 +209,25 @@ mod tests {
             t = c.update(Some(80.0), None, 1.0).0;
         }
         assert!(t.fan >= 65, "20 s at 80 °C should ramp fans, got {}", t.fan);
+    }
+
+    #[test]
+    fn device_running_below_target_forces_rewrite() {
+        let mut c = ctl();
+        c.mark_written(Channel::Fan, 75);
+        c.mark_written(Channel::Pump, 97);
+        let ok = Targets { fan: 74, pump: 97 };
+        let lost = Targets { fan: 20, pump: 40 };
+        assert!(!c.check_reported(ok));
+        assert!(!c.check_reported(lost)); // one stale report is tolerated
+        assert!(c.check_reported(lost));
+        assert!(c.should_write(Channel::Fan, 75));
+        // A write in between resets the count (reports can lag one tick).
+        c.mark_written(Channel::Fan, 75);
+        c.mark_written(Channel::Pump, 97);
+        assert!(!c.check_reported(lost));
+        c.mark_written(Channel::Fan, 77);
+        assert!(!c.check_reported(lost));
     }
 
     #[test]

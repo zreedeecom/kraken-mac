@@ -50,7 +50,8 @@ impl Channel {
 
 #[derive(Debug, Clone, Copy)]
 pub struct Status {
-    pub liquid_c: f64,
+    /// `None` when the firmware reports an invalid reading (`ff ff`).
+    pub liquid_c: Option<f64>,
     pub pump_rpm: u16,
     pub pump_duty: u8,
     pub fan_rpm: u16,
@@ -58,17 +59,15 @@ pub struct Status {
 }
 
 impl Status {
-    fn parse(r: &Report) -> Result<Self> {
-        if r[15] == 0xff && r[16] == 0xff {
-            bail!("invalid liquid temperature reading (firmware fault?)");
-        }
-        Ok(Self {
-            liquid_c: r[15] as f64 + r[16] as f64 / 10.0,
+    fn parse(r: &Report) -> Self {
+        let liquid_c = (r[15] != 0xff || r[16] != 0xff).then(|| r[15] as f64 + r[16] as f64 / 10.0);
+        Self {
+            liquid_c,
             pump_rpm: u16::from_le_bytes([r[17], r[18]]),
             pump_duty: r[19],
             fan_rpm: u16::from_le_bytes([r[23], r[24]]),
             fan_duty: r[25],
-        })
+        }
     }
 }
 
@@ -97,7 +96,7 @@ impl Kraken {
 
     pub fn status(&mut self) -> Result<Status> {
         let r = self.request(&[0x74, 0x01], [0x75, 0x01])?;
-        Status::parse(&r)
+        Ok(Status::parse(&r))
     }
 
     /// Upload a duty curve (one value per °C of liquid, from 20 to 59 °C).

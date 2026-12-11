@@ -98,7 +98,13 @@ fn status(trace: bool) -> Result<()> {
     kraken.trace = trace;
     let (major, minor, patch) = kraken.initialize()?;
     let s = kraken.status()?;
-    println!("{:<18}{:>6.1} °C", "Liquid temperature", s.liquid_c);
+    match s.liquid_c {
+        Some(t) => println!("{:<18}{t:>6.1} °C", "Liquid temperature"),
+        None => println!(
+            "{:<18}invalid reading (firmware fault?)",
+            "Liquid temperature"
+        ),
+    }
     println!("{:<18}{:>6} rpm  {:>3} %", "Pump", s.pump_rpm, s.pump_duty);
     println!("{:<18}{:>6} rpm  {:>3} %", "Fans", s.fan_rpm, s.fan_duty);
     println!("{:<18}{major}.{minor}.{patch}", "Firmware");
@@ -140,7 +146,11 @@ fn watch(kraken: &mut Kraken) -> Result<()> {
         let s = kraken.status()?;
         println!(
             "  liquid {:.1} °C   pump {:>5} rpm {:>3} %   fans {:>5} rpm {:>3} %",
-            s.liquid_c, s.pump_rpm, s.pump_duty, s.fan_rpm, s.fan_duty
+            s.liquid_c.unwrap_or(f64::NAN),
+            s.pump_rpm,
+            s.pump_duty,
+            s.fan_rpm,
+            s.fan_duty
         );
     }
     Ok(())

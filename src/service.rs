@@ -63,6 +63,13 @@ fn launchctl(args: &[&str]) -> Result<bool> {
 pub fn install() -> Result<()> {
     require_root()?;
 
+    // Validate an existing config before touching the running service, so a
+    // bad edit doesn't leave the machine without a daemon.
+    let cfg_path = Path::new(config::DEFAULT_PATH);
+    if cfg_path.exists() {
+        config::Config::load(cfg_path)?;
+    }
+
     // Stop a running instance first so the binary can be replaced.
     let _ = launchctl(&["bootout", &format!("system/{LABEL}")]);
 
@@ -76,10 +83,7 @@ pub fn install() -> Result<()> {
     }
     println!("binary  {BIN_PATH}");
 
-    let cfg_path = Path::new(config::DEFAULT_PATH);
     if cfg_path.exists() {
-        // Fail now rather than in a crash loop under launchd.
-        config::Config::load(cfg_path)?;
         println!("config  {} (kept existing)", cfg_path.display());
     } else {
         fs::create_dir_all(cfg_path.parent().unwrap())?;

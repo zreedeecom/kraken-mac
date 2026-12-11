@@ -8,7 +8,7 @@ use anyhow::Result;
 use hidapi::HidApi;
 
 use crate::config::Config;
-use crate::control::{Controller, Reason};
+use crate::control::{Controller, Reason, Targets};
 use crate::curve::firmware_curve;
 use crate::kraken::{Channel, Kraken};
 use crate::smc::{self, Smc};
@@ -109,7 +109,18 @@ fn tick(
 ) -> Result<()> {
     let status = k.status()?;
     let cpu_c = cpu.read();
-    let (targets, reason) = ctl.update(cpu_c, Some(status.liquid_c), dt);
+    let liquid = status.liquid_c;
+    let reported = Targets {
+        fan: status.fan_duty,
+        pump: status.pump_duty,
+    };
+    if ctl.check_reported(reported) {
+        log(&format!(
+            "device running below target (pump {} %, fans {} %): rewriting curves",
+            status.pump_duty, status.fan_duty
+        ));
+    }
+    let (targets, reason) = ctl.update(cpu_c, liquid, dt);
 
     if reason != *last_reason {
         match reason {
@@ -117,7 +128,7 @@ fn tick(
             Reason::Emergency => log(&format!(
                 "EMERGENCY: cpu {:.1} °C, liquid {:.1} °C: running at 100 %",
                 cpu_c.unwrap_or(f64::NAN),
-                status.liquid_c
+                liquid.unwrap_or(f64::NAN)
             )),
             Reason::Normal => log("back to normal control"),
         }
@@ -138,7 +149,7 @@ fn tick(
             "cpu {:.1} °C (smoothed {:.1})  liquid {:.1} °C  ->  pump {} %  fans {} %",
             cpu_c.unwrap_or(f64::NAN),
             ctl.cpu_smooth().unwrap_or(f64::NAN),
-            status.liquid_c,
+            liquid.unwrap_or(f64::NAN),
             targets.pump,
             targets.fan
         ));
