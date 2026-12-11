@@ -1,0 +1,50 @@
+# MEMORY.md - kraken-mac
+
+Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
+
+## Estado
+
+- Fases 0-2 cerradas (2026-12-11): lectura, control manual y daemon. Plan y pendientes en `todo.md`,
+  historial en `CHANGELOG.md`.
+- **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
+  binario en `/usr/local/bin`, config en `/usr/local/etc/kraken-mac.toml`, log en
+  `/var/log/kraken-mac.log`).
+- Pendiente de fase 2: probar reinicio (arranque antes del login) y reposo/despertar con Luis.
+- Siguiente: fase 3, LCD. Primero modo líquido de fábrica, brillo y orientación; antes de subir
+  imágenes periódicas, investigar si los "buckets" son flash y su desgaste.
+
+## Hardware y hechos medidos
+
+- Kraken Z73, USB `1e71:3008`, firmware 5.11.0. Ryzen 7 5800X, macOS 15, MacPro7,1 (Hackintosh).
+- Temperatura de CPU: clave SMC `TC0P` (sp78) de SMCProcessorAMD. `TG0*` es la GPU.
+- Sin host, el firmware sigue su propia curva por líquido: bomba 25-30 %, ventiladores 20 %.
+- Al 100 %: bomba ~2575 rpm (silenciosa según Luis), ventiladores ~1750 rpm.
+- Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C.
+- `yes > /dev/null` no sirve como prueba de carga: casi todo es tiempo de sistema y la CPU no pasa
+  de ~59 °C.
+- Consumo del daemon: binario de ~650 KB, ~4 MB de RSS, ~0 % de CPU.
+
+## Decisiones vigentes
+
+- Rust sin runtime async, un solo hilo dueño del dispositivo HID. Licencia GPL-3.0-or-later porque
+  el protocolo sale de liquidctl/liquidtux (se reimplementa, no se copia).
+- Curva escrita en firmware = max(duty por CPU, curva por líquido): si el daemon muere, la Kraken
+  sigue reaccionando al líquido. Al parar con SIGTERM se deja la curva base.
+- Suelos: bomba 30 %, ventiladores 20 % (los de fábrica). Sensor de CPU caído o emergencia
+  (CPU 90 °C, líquido 50 °C): todo al 100 %.
+- Si la Kraken informa menos duty del escrito durante 2 ciclos sin escritura entre medias, se
+  reescribe (cubre `restore`/`set` manuales y reinicios internos).
+- hidapi con `macos-shared-device`: `kraken-mac status` funciona con el daemon en marcha.
+- LaunchDaemon (root, desde el arranque) en vez de LaunchAgent.
+- Firma: ad-hoc por ahora. Luis quizá se dé de alta en el Apple Developer Program más adelante.
+- Repo público: nada de números de serie (las respuestas HID llevan un identificador en los bytes
+  2-13; no pegar trazas `--trace` en issues ni docs sin taparlo).
+
+## Trampas activas
+
+- `sudo` no funciona con el prefijo `!` de Claude Code (no hay TTY): Luis lo ejecuta en Terminal.
+- launchd abre el log una vez: newsyslog no basta para rotarlo (pendiente en `todo.md`).
+- Al parar procesos de prueba: capturar PIDs y matar por PID. En zsh, `kill $pids` con una cadena
+  falla; usar un array. `pgrep -f` también encuentra el envoltorio de zsh.
+- Los cambios en `/usr/local/bin` requieren reinstalar: `cargo build --release` y
+  `sudo ./target/release/kraken-mac install` (conserva la config).

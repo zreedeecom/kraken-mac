@@ -5,6 +5,17 @@
 - Run `git fetch` and tell Luis if the current branch is behind its upstream. Don't pull unless he
   asks.
 
+## Project memory
+
+@MEMORY.md
+
+- `MEMORY.md` (in this repo) holds the current state, measured facts, decisions and traps. Only
+  what is still true; keep it under ~50-60 lines. Write it in Spanish, like Luis's other repos.
+- `CHANGELOG.md` (Keep a Changelog, English): add every user-visible change under `[Unreleased]`
+  in the same commit.
+- `README.md` is the user manual: any new command or operational step goes into it (cheat sheet
+  included), so Luis can find it months later.
+
 ## What this is
 
 Rust daemon + CLI that controls an NZXT Kraken Z3 (Z53/Z63/Z73, USB `1e71:3008`) on macOS:
@@ -26,7 +37,7 @@ Hackintosh (VirtualSMC + SMCProcessorAMD + AMDRyzenCPUPowerManagement). Public, 
 
 ## Conventions
 
-- Code, comments, docs, commits: English. Conversation with Luis: Spanish.
+- Code, comments, docs, commits: English (except `MEMORY.md`). Conversation with Luis: Spanish.
 - Keep it small and simple; minimal dependencies, disable default features we don't need.
 - Safety first: any error path in the control loop ends at high duty, never low. The firmware curve
   must always ramp with liquid temperature in case the daemon dies.

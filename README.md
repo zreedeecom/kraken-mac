@@ -78,8 +78,44 @@ kraken-mac print-config           Print the default configuration
 kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 ```
 
-`status` works while the service is running. `set` is for testing: the service overrides it on its
-next change.
+`status` works while the service is running. `set` and `restore` are for testing: while the
+service runs, it takes control back within a couple of seconds.
+
+## Cheat sheet
+
+Everyday operations once the service is installed.
+
+| I want to... | Command |
+| --- | --- |
+| See temperatures and speeds | `kraken-mac status` |
+| Follow what the service is doing | `tail -f /var/log/kraken-mac.log` |
+| Check the service is loaded and running | `sudo launchctl print system/kraken-mac \| grep -E "state\|pid"` |
+| Change the curves | edit `/usr/local/etc/kraken-mac.toml` (with `sudo`), then restart |
+| Restart the service | `sudo launchctl kickstart -k system/kraken-mac` |
+| Stop it until the next boot | `sudo launchctl bootout system/kraken-mac` |
+| Start it again | `sudo launchctl bootstrap system /Library/LaunchDaemons/kraken-mac.plist` |
+| Test a config without installing it | `kraken-mac run --config ./my.toml` (stop the service first) |
+| Control fans by hand for a while | stop the service, then `kraken-mac set fan 60` |
+| Update after pulling new code | `cargo build --release && sudo ./target/release/kraken-mac install` |
+| Remove everything but the config and log | `sudo kraken-mac uninstall` |
+| See the default config | `kraken-mac print-config` |
+| Debug the USB protocol | `kraken-mac status --trace` |
+
+Reinstalling keeps your config. A config with errors is rejected by `install` before the running
+service is touched, so the previous one keeps running.
+
+## Troubleshooting
+
+- **"could not open the Kraken Z"**: check the cooler's internal USB cable is connected to a
+  motherboard header, and that `system_profiler SPUSBDataType | grep -A3 Kraken` lists it.
+- **"CPU temperature not found"**: the VirtualSMC sensor plugin isn't loaded, or publishes a
+  different key. Run `kraken-mac smc-dump T` and set `cpu_sensor` in the config. Until then the
+  service runs pump and fans at 100 %, on purpose.
+- **Fans stuck at 100 %**: look at the log. `CPU temperature unavailable` or `EMERGENCY` explain it.
+- **Nothing in the log after a reboot**: `sudo launchctl print system/kraken-mac` shows the last
+  exit code; run `sudo /usr/local/bin/kraken-mac run` in a terminal to see the error.
+- **`--trace` output**: the device replies include an identifier (bytes 2 to 13). Mask them before
+  posting traces publicly.
 
 ## Configuration
 
