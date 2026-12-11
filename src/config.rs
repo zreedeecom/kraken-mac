@@ -5,6 +5,8 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
+use crate::render::Field;
+
 pub const DEFAULT_PATH: &str = "/usr/local/etc/kraken-mac.toml";
 
 /// Commented default config, written on install and printed by `print-config`.
@@ -37,6 +39,15 @@ liquid = [[30, 20], [45, 100]]
 [pump]
 cpu = [[55, 40], [80, 100]]
 liquid = [[30, 40], [40, 100]]
+
+[lcd]
+# "dashboard": live readings drawn by kraken-mac
+# "liquid":    the Kraken's built-in liquid temperature screen
+# "off":       leave the screen alone
+mode = "dashboard"
+# 1 to 4 readings; the first one is shown large with the gauge ring.
+# Available: cpu, gpu, liquid, fan_rpm, pump_rpm, fan_duty, pump_duty
+fields = ["cpu", "liquid"]
 "#;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -48,6 +59,33 @@ pub struct Config {
     pub liquid_emergency_c: f64,
     pub fan: Curves,
     pub pump: Curves,
+    /// Optional so configs written before the LCD support keep working.
+    #[serde(default)]
+    pub lcd: Lcd,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Lcd {
+    pub mode: LcdMode,
+    pub fields: Vec<Field>,
+}
+
+impl Default for Lcd {
+    fn default() -> Self {
+        Self {
+            mode: LcdMode::Dashboard,
+            fields: vec![Field::Cpu, Field::Liquid],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum LcdMode {
+    Dashboard,
+    Liquid,
+    Off,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -86,6 +124,9 @@ impl Config {
     }
 
     fn validate(&self) -> Result<()> {
+        if !(1..=4).contains(&self.lcd.fields.len()) {
+            bail!("lcd.fields: choose between 1 and 4 readings");
+        }
         if !(0.25..=10.0).contains(&self.interval_secs) {
             bail!("interval_secs must be between 0.25 and 10");
         }
@@ -118,6 +159,14 @@ mod tests {
         let cfg = Config::default();
         assert_eq!(cfg.fan.cpu.len(), 3);
         assert_eq!(cfg.cpu_sensor, "auto");
+    }
+
+    #[test]
+    fn lcd_section_is_optional() {
+        let start = DEFAULT_TOML.find("[lcd]").unwrap();
+        let cfg = Config::parse(&DEFAULT_TOML[..start]).unwrap();
+        assert_eq!(cfg.lcd, Lcd::default());
+        assert_eq!(Config::default().lcd, Lcd::default());
     }
 
     #[test]

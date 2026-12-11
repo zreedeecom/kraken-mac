@@ -11,6 +11,8 @@ use crate::config::Config;
 use crate::control::{Controller, Reason, Targets};
 use crate::curve::firmware_curve;
 use crate::kraken::{Channel, Kraken};
+use crate::render::{Field, Readings};
+use crate::screen::Screen;
 use crate::smc::{self, Smc};
 
 /// If wall-clock time advances this much more than monotonic time between
@@ -29,7 +31,13 @@ pub fn run(cfg: Config) -> Result<()> {
 
     let interval = Duration::from_secs_f64(cfg.interval_secs);
     let api = HidApi::new()?;
-    let mut cpu = CpuSensor::new(&cfg.cpu_sensor);
+    let mut cpu = SmcSensor::new("CPU", smc::CPU_TEMP_KEYS, &cfg.cpu_sensor);
+    let mut gpu = cfg
+        .lcd
+        .fields
+        .contains(&Field::Gpu)
+        .then(|| SmcSensor::new("GPU", smc::GPU_TEMP_KEYS, "auto"));
+    let mut screen = Screen::new(cfg.lcd.clone());
     let mut ctl = Controller::new(cfg.clone());
     let mut dev: Option<Kraken> = None;
     let mut reported_missing = false;
@@ -47,13 +55,15 @@ pub fn run(cfg: Config) -> Result<()> {
         if wall_dt > dt + SLEEP_GAP {
             log("woke from sleep, reinitializing the device");
             dev = None;
+            screen.disconnected();
         }
 
         if dev.is_none() {
             match connect(&api) {
-                Ok(k) => {
+                Ok(mut k) => {
                     reported_missing = false;
                     ctl.invalidate();
+                    screen.connected(&mut k);
                     dev = Some(k);
                 }
                 Err(e) if !reported_missing => {
@@ -64,24 +74,32 @@ pub fn run(cfg: Config) -> Result<()> {
             }
         }
 
-        if let Some(k) = dev.as_mut()
-            && let Err(e) = tick(
+        if let Some(k) = dev.as_mut() {
+            match tick(
                 k,
                 &mut ctl,
                 &cfg,
                 &mut cpu,
                 dt.as_secs_f64(),
                 &mut last_reason,
-            )
-        {
-            log(&format!("device error: {e:#}; reconnecting"));
-            dev = None;
+            ) {
+                Ok(mut readings) => {
+                    readings.gpu = gpu.as_mut().and_then(SmcSensor::read);
+                    screen.update(k, &readings);
+                }
+                Err(e) => {
+                    log(&format!("device error: {e:#}; reconnecting"));
+                    dev = None;
+                    screen.disconnected();
+                }
+            }
         }
 
         sleep_unless_stopped(interval, &stop);
     }
 
     if let Some(k) = dev.as_mut() {
+        screen.stop(k);
         match write_curves(k, &cfg, Channel::Pump, 0)
             .and_then(|_| write_curves(k, &cfg, Channel::Fan, 0))
         {
@@ -103,10 +121,10 @@ fn tick(
     k: &mut Kraken,
     ctl: &mut Controller,
     cfg: &Config,
-    cpu: &mut CpuSensor,
+    cpu: &mut SmcSensor,
     dt: f64,
     last_reason: &mut Reason,
-) -> Result<()> {
+) -> Result<Readings> {
     let status = k.status()?;
     let cpu_c = cpu.read();
     let liquid = status.liquid_c;
@@ -154,7 +172,15 @@ fn tick(
             targets.fan
         ));
     }
-    Ok(())
+    Ok(Readings {
+        cpu: cpu_c,
+        gpu: None,
+        liquid,
+        fan_rpm: Some(status.fan_rpm),
+        pump_rpm: Some(status.pump_rpm),
+        fan_duty: Some(status.fan_duty),
+        pump_duty: Some(status.pump_duty),
+    })
 }
 
 /// Upload max(`cpu_duty`, liquid curve) for one channel.
@@ -166,17 +192,21 @@ fn write_curves(k: &mut Kraken, cfg: &Config, ch: Channel, cpu_duty: u8) -> Resu
     k.set_curve(ch, &firmware_curve(liquid, cpu_duty))
 }
 
-/// CPU temperature from the SMC, reopening and re-detecting on failure.
-struct CpuSensor {
+/// A temperature from the SMC, reopening and re-detecting on failure.
+struct SmcSensor {
+    name: &'static str,
+    candidates: &'static [&'static str],
     configured: String,
     smc: Option<Smc>,
     key: Option<String>,
     reported: bool,
 }
 
-impl CpuSensor {
-    fn new(configured: &str) -> Self {
+impl SmcSensor {
+    fn new(name: &'static str, candidates: &'static [&'static str], configured: &str) -> Self {
         Self {
+            name,
+            candidates,
             configured: configured.to_string(),
             smc: None,
             key: None,
@@ -201,14 +231,14 @@ impl CpuSensor {
         let smc = self.smc.as_ref()?;
         if self.key.is_none() {
             self.key = if self.configured == "auto" {
-                smc::detect_cpu_temp_key(smc).map(str::to_string)
+                smc::detect_temp_key(smc, self.candidates).map(str::to_string)
             } else {
                 Some(self.configured.clone())
             };
             if let Some(key) = &self.key
                 && !self.reported
             {
-                log(&format!("CPU temperature from SMC key {key}"));
+                log(&format!("{} temperature from SMC key {key}", self.name));
                 self.reported = true;
             }
         }

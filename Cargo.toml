@@ -10,6 +10,7 @@ categories = ["command-line-utilities", "hardware-support"]
 
 [dependencies]
 anyhow = "1.0.105"
+fontdue = "0.9.5"
 hidapi = { version = "2.6.7", default-features = false, features = ["macos-shared-device"] }
 libc = "0.2.191"
 nusb = "0.2.9"

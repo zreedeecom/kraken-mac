@@ -4,6 +4,8 @@ mod curve;
 mod daemon;
 mod kraken;
 mod lcd;
+mod render;
+mod screen;
 mod service;
 mod smc;
 
@@ -30,7 +32,10 @@ Usage:
   kraken-mac lcd liquid             Show the built-in liquid temperature screen
   kraken-mac lcd brightness <0-100> Set LCD brightness
   kraken-mac lcd orientation <DEG>  Rotate the LCD: 0, 90, 180 or 270
+  kraken-mac lcd dashboard          Show the dashboard once with live readings
   kraken-mac lcd test               Show an orientation test pattern
+  kraken-mac lcd preview FILE.bmp [CPU] [FIELDS]
+                                    Render the dashboard to a file with sample values
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 
 Config: /usr/local/etc/kraken-mac.toml (built-in defaults if missing)
@@ -164,6 +169,9 @@ fn watch(kraken: &mut Kraken) -> Result<()> {
 }
 
 fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
+    if action == Some("preview") {
+        return lcd_preview(value, std::env::args().nth(4), std::env::args().nth(5));
+    }
     let api = hidapi::HidApi::new()?;
     let mut kraken = Kraken::open(&api)?;
     kraken.trace = trace;
@@ -178,6 +186,32 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
     match action {
         None | Some("--trace") => {}
         Some("liquid") => kraken.lcd_liquid()?,
+        Some("dashboard") => {
+            // One frame with live readings (the service keeps it updated).
+            let s = kraken.status()?;
+            let smc = smc::Smc::open()?;
+            let temp = |key: Option<&str>| key.and_then(|k| smc.read(k).ok()?.as_f64());
+            let readings = render::Readings {
+                cpu: temp(smc::detect_cpu_temp_key(&smc)),
+                gpu: temp(smc::detect_temp_key(&smc, smc::GPU_TEMP_KEYS)),
+                liquid: s.liquid_c,
+                fan_rpm: Some(s.fan_rpm),
+                pump_rpm: Some(s.pump_rpm),
+                fan_duty: Some(s.fan_duty),
+                pump_duty: Some(s.pump_duty),
+            };
+            let fields = config::Config::load(std::path::Path::new(config::DEFAULT_PATH))?
+                .lcd
+                .fields;
+            let frame = render::Renderer::new().render(&fields, &readings);
+            let mut lcd = lcd::Lcd::open()?;
+            lcd.reset(&mut kraken)?;
+            lcd.show(&mut kraken, &lcd::rotate(&frame, info.orientation))?;
+            println!(
+                "dashboard shown once (cpu {:.1} °C)",
+                readings.cpu.unwrap_or(f64::NAN)
+            );
+        }
         Some("test") => {
             let mut lcd = lcd::Lcd::open()?;
             lcd.reset(&mut kraken)?;
@@ -201,5 +235,33 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
         "LCD brightness {} %, orientation {}°",
         info.brightness, info.orientation
     );
+    Ok(())
+}
+
+/// Render the dashboard with sample values to a BMP file (no device needed).
+fn lcd_preview(path: Option<&str>, cpu: Option<String>, fields: Option<String>) -> Result<()> {
+    let Some(path) = path else {
+        bail!("usage: kraken-mac lcd preview FILE.bmp [CPU] [cpu,liquid,...]");
+    };
+    let fields: Vec<render::Field> = match fields {
+        Some(list) => list
+            .split(',')
+            .map(|f| toml::Value::String(f.trim().to_string()).try_into())
+            .collect::<Result<_, _>>()
+            .map_err(|e| anyhow::anyhow!("unknown field: {e}"))?,
+        None => vec![render::Field::Cpu, render::Field::Liquid],
+    };
+    let readings = render::Readings {
+        cpu: Some(cpu.and_then(|c| c.parse().ok()).unwrap_or(47.0)),
+        gpu: Some(52.0),
+        liquid: Some(29.4),
+        fan_rpm: Some(520),
+        pump_rpm: Some(1450),
+        fan_duty: Some(20),
+        pump_duty: Some(40),
+    };
+    let frame = render::Renderer::new().render(&fields, &readings);
+    std::fs::write(path, render::to_bmp(&frame))?;
+    println!("wrote {path}");
     Ok(())
 }

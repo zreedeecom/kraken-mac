@@ -253,9 +253,17 @@ impl Drop for Smc {
 /// are fallbacks seen on other setups.
 pub const CPU_TEMP_KEYS: &[&str] = &["TC0P", "TC0D", "TC0E", "TC0F", "TCXC", "TC0H", "Tp01"];
 
+/// GPU temperature keys (SMCRadeonSensors and real Macs).
+pub const GPU_TEMP_KEYS: &[&str] = &["TG0P", "TG0D", "TGDD", "TG0p"];
+
 /// Return the first CPU temperature key that reads a plausible value.
 pub fn detect_cpu_temp_key(smc: &Smc) -> Option<&'static str> {
-    CPU_TEMP_KEYS.iter().copied().find(|key| {
+    detect_temp_key(smc, CPU_TEMP_KEYS)
+}
+
+/// Return the first of `keys` that reads a plausible temperature.
+pub fn detect_temp_key(smc: &Smc, keys: &[&'static str]) -> Option<&'static str> {
+    keys.iter().copied().find(|key| {
         smc.read(key)
             .ok()
             .and_then(|v| v.as_f64())
