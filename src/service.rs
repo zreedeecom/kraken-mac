@@ -20,7 +20,7 @@ const CLI_LINK: &str = "/usr/local/bin/kraken-mac";
 /// Config location used by versions before 0.1 shipped; migrated on install.
 const OLD_CONFIG: &str = "/usr/local/etc/kraken-mac.toml";
 const PLIST_PATH: &str = "/Library/LaunchDaemons/kraken-mac.plist";
-const LOG_PATH: &str = "/var/log/kraken-mac.log";
+pub const LOG_PATH: &str = "/var/log/kraken-mac.log";
 
 fn plist() -> String {
     format!(
@@ -92,7 +92,7 @@ fn stop_service() -> Result<bool> {
 }
 
 /// Make `path` owned by root:wheel with `mode`.
-fn own_by_root(path: &str, mode: u32) -> Result<()> {
+pub(crate) fn own_by_root(path: &str, mode: u32) -> Result<()> {
     let c = std::ffi::CString::new(path)?;
     if unsafe { libc::chown(c.as_ptr(), 0, 0) } != 0 {
         return Err(std::io::Error::last_os_error()).with_context(|| format!("chown {path}"));

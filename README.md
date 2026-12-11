@@ -68,7 +68,8 @@ This installs:
 | `/usr/local/bin/kraken-mac` | link to it, so `kraken-mac` works in any terminal |
 | `/etc/kraken-mac.toml` | configuration (root-owned, kept on reinstall) |
 | `/Library/LaunchDaemons/kraken-mac.plist` | launchd service |
-| `/var/log/kraken-mac.log` | log |
+| `/var/log/kraken-mac.log` | log (rotated at 1 MB; the previous one is kept as `.log.1`) |
+| `/var/run/kraken-mac.sock` | control socket, created while the service runs |
 
 To remove it: `sudo kraken-mac uninstall`.
 
@@ -91,9 +92,15 @@ kraken-mac lcd preview FILE.bmp [CPU] [FIELDS]
                                   Render the dashboard to an image file (no device needed)
 kraken-mac print-config           Print the default configuration
 kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
+
+kraken-mac ctl status             Live status from the running service, as JSON
+kraken-mac ctl get-config         Print the config the service is using
+kraken-mac ctl set-config FILE    Validate FILE, save it as the service config and apply it
+kraken-mac ctl reload             Re-read /etc/kraken-mac.toml after editing it
 ```
 
-`status` works while the service is running. `set` and `restore` are for testing: while the
+`status` works while the service is running. With the service running, `lcd brightness` and
+`lcd orientation` go through it, so the dashboard is redrawn to match. `set` and `restore` are for testing: while the
 service runs, it takes control back within a couple of seconds.
 
 ## Cheat sheet
@@ -105,7 +112,8 @@ Everyday operations once the service is installed.
 | See temperatures and speeds | `kraken-mac status` |
 | Follow what the service is doing | `tail -f /var/log/kraken-mac.log` |
 | Check the service is loaded and running | `sudo launchctl print system/kraken-mac \| grep -E "state\|pid"` |
-| Change the curves | `sudo nano /etc/kraken-mac.toml`, then restart |
+| Change the curves | `sudo nano /etc/kraken-mac.toml`, then `kraken-mac ctl reload` |
+| See what the service is using | `kraken-mac ctl status` and `kraken-mac ctl get-config` |
 | Restart the service | `sudo launchctl kickstart -k system/kraken-mac` |
 | Stop it until the next boot | `sudo launchctl bootout system/kraken-mac` |
 | Start it again | `sudo launchctl bootstrap system /Library/LaunchDaemons/kraken-mac.plist` |
@@ -137,10 +145,29 @@ service is touched, so the previous one keeps running. `install` waits for the o
 - **`--trace` output**: the device replies include an identifier (bytes 2 to 13). Mask them before
   posting traces publicly.
 
+## Control socket
+
+The service listens on `/var/run/kraken-mac.sock`: one JSON request per connection, one JSON line
+back. Anyone can read the status; changes need root or an administrator account (the same people
+who could edit the config with `sudo`). Every response carries `ok`, `protocol` (currently 1) and
+`version`; errors come as `{"ok": false, "error": "..."}`.
+
+| Request | Answer |
+| --- | --- |
+| `{"cmd":"status"}` | `status`: readings, targets, control state, LCD brightness and orientation |
+| `{"cmd":"get_config"}` | `config`: the config in use |
+| `{"cmd":"set_config","config":{...}}` | validates, saves to `/etc/kraken-mac.toml`, applies |
+| `{"cmd":"reload"}` | re-reads the config file |
+| `{"cmd":"lcd","brightness":50,"orientation":270}` | either field is optional |
+
+Try it by hand: `echo '{"cmd":"status"}' | nc -U /var/run/kraken-mac.sock`.
+
 ## Configuration
 
-Edit `/etc/kraken-mac.toml` (`sudo nano /etc/kraken-mac.toml`), then restart the service with
-`sudo launchctl kickstart -k system/kraken-mac`. The defaults (`kraken-mac print-config`):
+Edit `/etc/kraken-mac.toml` (`sudo nano /etc/kraken-mac.toml`), then apply it with
+`kraken-mac ctl reload`: no restart needed. A config with errors is refused and the service keeps
+the one it has. Saving from the menu bar app or `ctl set-config` rewrites the file without the
+comments. The defaults (`kraken-mac print-config`):
 
 ```toml
 interval_secs = 1.0

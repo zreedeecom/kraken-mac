@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::render::Field;
 
@@ -51,7 +51,7 @@ mode = "dashboard"
 fields = ["cpu", "liquid", "pump_rpm", "fan_rpm"]
 "#;
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub interval_secs: f64,
@@ -65,7 +65,7 @@ pub struct Config {
     pub lcd: Lcd,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Lcd {
     pub mode: LcdMode,
@@ -81,7 +81,7 @@ impl Default for Lcd {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum LcdMode {
     Dashboard,
@@ -89,7 +89,7 @@ pub enum LcdMode {
     Off,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Curves {
     pub cpu: Vec<(f64, f64)>,
@@ -124,9 +124,51 @@ impl Config {
         }
     }
 
-    fn validate(&self) -> Result<()> {
+    /// Serialize for saving. Comments are not preserved, so the file gets a
+    /// header saying it is managed.
+    pub fn to_toml(&self) -> Result<String> {
+        Ok(format!(
+            "# kraken-mac configuration, written by kraken-mac (menu bar app or `ctl`).\n\
+             # Hand edits are fine; see `kraken-mac print-config` for the documented defaults.\n\n{}",
+            toml::to_string(self)?
+        ))
+    }
+
+    /// Write atomically to `path`, root-owned (the daemon runs as root).
+    pub fn save(&self, path: &Path) -> Result<()> {
+        let text = self.to_toml()?;
+        // Never save something we couldn't load back.
+        Self::parse(&text).context("refusing to save an unreadable config")?;
+        let tmp = path.with_extension("toml.new");
+        std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
+        if unsafe { libc::geteuid() } == 0 {
+            crate::service::own_by_root(&tmp.to_string_lossy(), 0o644)?;
+        }
+        std::fs::rename(&tmp, path).with_context(|| format!("replacing {}", path.display()))?;
+        Ok(())
+    }
+
+    pub fn validate(&self) -> Result<()> {
         if !(1..=5).contains(&self.lcd.fields.len()) {
             bail!("lcd.fields: choose between 1 and 5 readings");
+        }
+        let mut seen = Vec::new();
+        for f in &self.lcd.fields {
+            if seen.contains(f) {
+                bail!("lcd.fields: {f:?} appears twice");
+            }
+            seen.push(*f);
+        }
+        // Emergency thresholds must stay meaningful: a value out of reach
+        // would silently disable the fail-safe.
+        if !(60.0..=95.0).contains(&self.cpu_emergency_c) {
+            bail!("cpu_emergency_c must be between 60 and 95 °C");
+        }
+        if !(35.0..=60.0).contains(&self.liquid_emergency_c) {
+            bail!("liquid_emergency_c must be between 35 and 60 °C");
+        }
+        if self.cpu_sensor != "auto" && self.cpu_sensor.len() != 4 {
+            bail!("cpu_sensor must be \"auto\" or a 4-character SMC key");
         }
         if !(0.25..=10.0).contains(&self.interval_secs) {
             bail!("interval_secs must be between 0.25 and 10");
@@ -137,8 +179,11 @@ impl Config {
             ("pump.cpu", &self.pump.cpu),
             ("pump.liquid", &self.pump.liquid),
         ] {
-            if curve.is_empty() {
-                bail!("{name}: needs at least one point");
+            if curve.is_empty() || curve.len() > 16 {
+                bail!("{name}: needs between 1 and 16 points");
+            }
+            if curve.iter().any(|&(t, _)| !(0.0..=110.0).contains(&t)) {
+                bail!("{name}: temperatures must be between 0 and 110 °C");
             }
             if curve.windows(2).any(|w| w[1].0 <= w[0].0) {
                 bail!("{name}: temperatures must be strictly increasing");
@@ -168,6 +213,27 @@ mod tests {
         let cfg = Config::parse(&DEFAULT_TOML[..start]).unwrap();
         assert_eq!(cfg.lcd, Lcd::default());
         assert_eq!(Config::default().lcd, Lcd::default());
+    }
+
+    #[test]
+    fn round_trips_through_toml() {
+        let cfg = Config::default();
+        assert_eq!(Config::parse(&cfg.to_toml().unwrap()).unwrap(), cfg);
+    }
+
+    #[test]
+    fn rejects_unsafe_values() {
+        let cfg = Config {
+            cpu_emergency_c: 200.0,
+            ..Config::default()
+        };
+        assert!(cfg.validate().is_err());
+        let mut cfg = Config::default();
+        cfg.lcd.fields = vec![Field::Cpu, Field::Cpu];
+        assert!(cfg.validate().is_err());
+        let mut cfg = Config::default();
+        cfg.fan.cpu = vec![(500.0, 20.0)];
+        assert!(cfg.validate().is_err());
     }
 
     #[test]

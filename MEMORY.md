@@ -4,17 +4,16 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 
 ## Estado
 
-- Fases 0-2 cerradas y probadas (2026-12-11): lectura, control manual y daemon. Plan en `todo.md`,
-  historial en `CHANGELOG.md`.
-- **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
-  binario en `/Library/PrivilegedHelperTools` (enlace en `/usr/local/bin`), config en
-  `/etc/kraken-mac.toml`, log en
-  `/var/log/kraken-mac.log`). Reinicio probado: arranca ~15 s antes del login.
+- Fases 0-3 cerradas y probadas (2026-12-11): lectura, control, daemon y LCD (dashboard con anillo,
+  Luis OK). Plan en `todo.md`, historial en `CHANGELOG.md`.
+- **Instalado en el Ryzentosh** como LaunchDaemon: binario en `/Library/PrivilegedHelperTools`
+  (enlace en `/usr/local/bin`), config `/etc/kraken-mac.toml`, log `/var/log/kraken-mac.log`.
+  Reinicio probado: arranca ~15 s antes del login.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
-- Fase 3 (LCD) cerrada: dashboard con anillo, probado con carga en la pantalla real (Luis OK).
-- Fase 4: Luis quiere app de barra de menús con casillas para elegir los datos de la LCD, brillo, y
-  editor gráfico de curvas.
+- Fase 4 en curso: socket de control hecho en el daemon (pendiente reinstalar y probar); después
+  app de barra de menús en SwiftUI (casillas de datos de la LCD, brillo, editor gráfico de curvas).
+  Publicar en GitHub al terminar, sin prisa.
 
 ## Hardware y hechos medidos
 
@@ -42,7 +41,8 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Si la Kraken informa menos duty del escrito durante 2 ciclos sin escritura entre medias, se
   reescribe (cubre `restore`/`set` manuales y reinicios internos).
 - hidapi con `macos-shared-device`: `kraken-mac status` funciona con el daemon en marcha.
-- LaunchDaemon (root, desde el arranque) en vez de LaunchAgent.
+- LaunchDaemon (root, desde el arranque) en vez de LaunchAgent. La app habla con él por
+  `/var/run/kraken-mac.sock`: lectura libre, cambios solo grupo admin (como antes con sudo).
 - Firma: ad-hoc por ahora. Luis quizá se dé de alta en el Apple Developer Program más adelante.
 - Repo público: nada de números de serie (las respuestas HID llevan un identificador en los bytes
   2-13; no pegar trazas `--trace` en issues ni docs sin taparlo).
@@ -50,7 +50,7 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 ## Trampas activas
 
 - `sudo` no funciona con el prefijo `!` de Claude Code (no hay TTY): Luis lo ejecuta en Terminal.
-- launchd abre el log una vez: newsyslog no basta para rotarlo (pendiente en `todo.md`).
+- launchd abre el log una vez: por eso lo rota el propio daemon (renombra a 1 MB y hace dup2).
 - Al parar procesos de prueba: capturar PIDs y matar por PID. En zsh, `kill $pids` con una cadena
   falla; usar un array. `pgrep -f` también encuentra el envoltorio de zsh.
 - `/usr/local/{bin,etc}` son de Luis (Homebrew): nada que ejecute o lea el daemon (root) puede vivir

@@ -69,6 +69,13 @@ impl Controller {
         }
     }
 
+    /// Apply a new config; forces the curves to be rewritten, since the
+    /// liquid part may have changed even if the CPU duty hasn't.
+    pub fn set_config(&mut self, cfg: Config) {
+        self.cfg = cfg;
+        self.invalidate();
+    }
+
     pub fn cpu_smooth(&self) -> Option<f64> {
         self.cpu_smooth
     }

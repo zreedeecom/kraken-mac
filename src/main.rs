@@ -2,6 +2,7 @@ mod config;
 mod control;
 mod curve;
 mod daemon;
+mod ipc;
 mod kraken;
 mod lcd;
 mod render;
@@ -38,6 +39,12 @@ Usage:
                                     Render the dashboard to a file with sample values
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 
+Talking to the running service (changes need an administrator account, no sudo):
+  kraken-mac ctl status             Live status as JSON
+  kraken-mac ctl get-config         Print the config the service is using
+  kraken-mac ctl set-config FILE    Validate FILE, save it as the config and apply it
+  kraken-mac ctl reload             Re-read the config file after editing it
+
 Config: /etc/kraken-mac.toml (built-in defaults if missing)
 ";
 
@@ -46,7 +53,11 @@ fn main() -> Result<()> {
     let arg = |i: usize| args.get(i).map(String::as_str);
     match arg(0) {
         Some("status") => status(args.iter().any(|a| a == "--trace")),
-        Some("run") => daemon::run(load_config(&args)?),
+        Some("run") => {
+            let path = config_path(&args)?;
+            daemon::run(config::Config::load(&path)?, path)
+        }
+        Some("ctl") => ctl(arg(1), arg(2)),
         Some("install") => service::install(),
         Some("uninstall") => service::uninstall(),
         Some("set") => set(arg(1), arg(2)),
@@ -65,15 +76,47 @@ fn main() -> Result<()> {
     }
 }
 
-fn load_config(args: &[String]) -> Result<config::Config> {
-    let path = match args.iter().position(|a| a == "--config") {
+fn config_path(args: &[String]) -> Result<PathBuf> {
+    Ok(match args.iter().position(|a| a == "--config") {
         Some(i) => match args.get(i + 1) {
             Some(p) => PathBuf::from(p),
             None => bail!("--config needs a path"),
         },
         None => PathBuf::from(config::DEFAULT_PATH),
-    };
-    config::Config::load(&path)
+    })
+}
+
+fn load_config(args: &[String]) -> Result<config::Config> {
+    config::Config::load(&config_path(args)?)
+}
+
+fn ctl(action: Option<&str>, value: Option<&str>) -> Result<()> {
+    use serde_json::json;
+    match action {
+        Some("status") => {
+            let r = ipc::request(&json!({"cmd": "status"}))?;
+            println!("{}", serde_json::to_string_pretty(&r["status"])?);
+        }
+        Some("get-config") => {
+            let r = ipc::request(&json!({"cmd": "get_config"}))?;
+            let cfg: config::Config = serde_json::from_value(r["config"].clone())?;
+            print!("{}", cfg.to_toml()?);
+        }
+        Some("set-config") => {
+            let Some(file) = value else {
+                bail!("usage: kraken-mac ctl set-config FILE");
+            };
+            let cfg = config::Config::load(std::path::Path::new(file))?;
+            ipc::request(&json!({"cmd": "set_config", "config": cfg}))?;
+            println!("config applied and saved");
+        }
+        Some("reload") => {
+            ipc::request(&json!({"cmd": "reload"}))?;
+            println!("config reloaded");
+        }
+        _ => bail!("usage: kraken-mac ctl <status|get-config|set-config FILE|reload>"),
+    }
+    Ok(())
 }
 
 fn open_device() -> Result<Kraken> {
@@ -171,6 +214,17 @@ fn watch(kraken: &mut Kraken) -> Result<()> {
 fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
     if action == Some("preview") {
         return lcd_preview(value, std::env::args().nth(4), std::env::args().nth(5));
+    }
+    // With the service running, let it make the change so it redraws to match.
+    if let Some(key @ ("brightness" | "orientation")) = action
+        && std::path::Path::new(ipc::SOCKET_PATH).exists()
+    {
+        let n: u16 = value
+            .and_then(|v| v.trim_end_matches(['%', '°']).parse().ok())
+            .ok_or_else(|| anyhow::anyhow!("missing or invalid value"))?;
+        ipc::request(&serde_json::json!({"cmd": "lcd", key: n}))?;
+        println!("LCD {key} set to {n} (through the service)");
+        return Ok(());
     }
     let api = hidapi::HidApi::new()?;
     let mut kraken = Kraken::open(&api)?;

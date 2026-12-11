@@ -4,7 +4,7 @@
 use std::f64::consts::PI;
 
 use fontdue::{Font, FontSettings};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::lcd::{FRAME_BYTES, SIZE};
 
@@ -28,7 +28,7 @@ const SWEEP: f64 = 270.0;
 type Rgb = [u8; 3];
 
 /// A reading that can be shown on the screen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Field {
     Cpu,
@@ -41,7 +41,7 @@ pub enum Field {
 }
 
 /// Current sensor values; `None` when unavailable.
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone, Copy, Serialize)]
 pub struct Readings {
     pub cpu: Option<f64>,
     pub gpu: Option<f64>,

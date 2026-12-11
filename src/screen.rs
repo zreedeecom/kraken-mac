@@ -117,6 +117,39 @@ impl Screen {
         Ok(())
     }
 
+    /// Apply a new LCD config at runtime.
+    pub fn reconfigure(&mut self, cfg: LcdConfig, k: Option<&mut Kraken>) {
+        let old = self.cfg.mode;
+        self.cfg = cfg;
+        self.last_key = None;
+        self.retry_at = None;
+        if self.cfg.mode == LcdMode::Dashboard {
+            if self.renderer.is_none() {
+                self.renderer = Some(Renderer::new());
+            }
+            return;
+        }
+        // Leaving the dashboard: release the bulk interface and its buffers.
+        self.renderer = None;
+        self.lcd = None;
+        self.canvas = Vec::new();
+        self.frame = Vec::new();
+        // "off" means leave the screen alone, but not frozen on a stale frame.
+        let to_liquid = self.cfg.mode == LcdMode::Liquid || old == LcdMode::Dashboard;
+        if to_liquid
+            && let Some(k) = k
+            && let Err(e) = k.lcd_liquid()
+        {
+            log(&format!("LCD: could not select the liquid screen: {e:#}"));
+        }
+    }
+
+    /// The LCD orientation was changed: redraw rotated.
+    pub fn set_orientation(&mut self, degrees: u16) {
+        self.orientation = degrees;
+        self.last_key = None;
+    }
+
     /// Before the daemon exits: don't leave a frozen dashboard on screen.
     pub fn stop(&mut self, k: &mut Kraken) {
         if self.cfg.mode == LcdMode::Dashboard {

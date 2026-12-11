@@ -48,8 +48,7 @@ fans up to ~1750 rpm at 100 %.
 - [ ] Sleep/wake: untested (this Ryzentosh has no stable sleep); the wake re-init and the duty
       mismatch check stay as defensive code
 
-- [ ] Log rotation for /var/log/kraken-mac.log (launchd keeps the file open: newsyslog alone
-      won't do; maybe log to a file the daemon reopens, or keep volume low)
+- [x] Log rotation: the daemon renames the log at 1 MB and reopens stdout/stderr (`.log.1` kept)
 
 ## Phase 3: LCD
 
@@ -72,12 +71,17 @@ fans up to ~1750 rpm at 100 %.
 
 ## Phase 4: polish and release (optional)
 
-- [ ] Menu bar app talking to the daemon over a Unix socket (Luis wants it):
-  - live status (CPU, liquid, rpm, duty)
-  - settings: LCD brightness/orientation/mode
-  - graphical curve editor instead of editing the TOML
-  - the daemon runs as root and owns the root-owned config: the app sends changes over the
-    socket, the daemon validates, saves and hot-reloads them
+- [x] Daemon side: control socket `/var/run/kraken-mac.sock` (JSON lines, protocol 1), reads
+      open, writes for admin group; validates, saves atomically, hot-reloads (LCD mode included);
+      `kraken-mac ctl`; stricter validation (emergency bounds, no duplicate fields)
+- [ ] 👀 Reinstall and check: `ctl status`, `ctl reload`, `lcd orientation` through the service,
+      mode switch dashboard -> liquid -> dashboard via `ctl set-config`
+- [ ] Menu bar app (SwiftUI, SwiftPM, `app/`, macOS 13+, ad-hoc signed `.app` via `build.sh`):
+  - live status in the menu bar, clear message if the service is missing or the protocol differs
+  - LCD: mode, main reading + up to 4 secondary checkboxes, brightness, orientation
+  - curve editor (Swift Charts, drag points, floors shaded, Apply button)
+  - optional: open at login (`SMAppService`), check it works ad-hoc signed
+  - 👀 Luis reviews it on screen; measure its memory
 - [ ] Ad-hoc signing for personal use; Developer ID + notarization later
 - [ ] Homebrew tap, GitHub releases
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models

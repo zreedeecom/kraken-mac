@@ -6,6 +6,22 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 ## [Unreleased]
 
+### Added
+
+- Control socket at `/var/run/kraken-mac.sock` (JSON lines) for the upcoming menu bar app: live
+  status, read and change the config, LCD brightness and orientation. Reads are open; changes need
+  an administrator account.
+- `kraken-mac ctl status|get-config|set-config FILE|reload`.
+- Config changes apply without restarting the service, LCD mode switches included.
+- The service rotates its own log at 1 MB, keeping the previous one as `.log.1`.
+
+### Changed
+
+- `lcd brightness` and `lcd orientation` go through the service when it runs, so the dashboard is
+  redrawn with the new orientation.
+- Stricter config validation: emergency thresholds must stay within 60-95 °C (CPU) and 35-60 °C
+  (liquid), curves take 1 to 16 points within 0-110 °C, no repeated LCD readings.
+
 ### Security
 
 - The service's binary and config now live in root-owned locations
