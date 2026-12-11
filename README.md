@@ -51,6 +51,8 @@ CPU.
 Requires Rust (`brew install rust` or [rustup](https://rustup.rs)).
 
 ```sh
+git clone https://github.com/zreedeecom/kraken-mac.git
+cd kraken-mac
 cargo build --release
 ./target/release/kraken-mac status          # check that the cooler and CPU sensor are found
 sudo ./target/release/kraken-mac install    # install as a launchd service, starts at boot

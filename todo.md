@@ -83,6 +83,11 @@ fans up to ~1750 rpm at 100 %.
 - [ ] 👀 Open at login survives a reboot (ad-hoc signed `SMAppService.mainApp`)
 - [x] Restore Defaults in the curve editor (daemon `get_defaults`); System/Light/Dark appearance
 - [x] 👀 Daemon reinstalled; Restore Defaults and appearance checked by Luis (UI stays English)
-- [ ] Ad-hoc signing for personal use; Developer ID + notarization later
-- [ ] Homebrew tap, GitHub releases
+- [x] Ad-hoc signing for personal use (daemon binary built locally, app via `app/build.sh`)
+- [x] Public repo: github.com/zreedeecom/kraken-mac (history checked for personal data first)
+- [ ] Developer ID signing + notarization (if Luis joins the Apple Developer Program): needed so
+      prebuilt downloads open without Gatekeeper warnings; sign daemon and app, `notarytool`, staple
+- [ ] Homebrew: own tap (`zreedeecom/homebrew-tap`) with a formula that builds the daemon (and a
+      cask for the app once it is notarized); `install` still needs sudo, document it as a caveat
+- [ ] GitHub releases with prebuilt binaries (best after notarization)
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models
