@@ -29,17 +29,19 @@ fans up to ~1750 rpm at 100 %.
 
 ## Phase 2: daemon
 
-- [ ] TOML config: curves for pump/fan (CPU and liquid), polling interval, limits
-- [ ] Control loop: single thread, sole owner of the HID handle
-- [ ] Firmware curve = max(CPU-derived duty, liquid baseline curve), so the device keeps ramping if
+- [x] TOML config: curves for pump/fan (CPU and liquid), polling interval, limits
+- [x] Control loop: single thread, sole owner of the HID handle
+- [x] Firmware curve = max(CPU-derived duty, liquid baseline curve), so the device keeps ramping if
       the daemon dies
-- [ ] Smoothing + hysteresis + deadband; only write when the target really changes
-- [ ] Sensor failure -> high duty; emergency thresholds -> 100 %
-- [ ] Restore baseline curve on SIGTERM / SIGINT
-- [ ] Re-init after wake from sleep and on USB reconnect
-- [ ] launchd: LaunchDaemon (runs before login) with KeepAlive; `install` / `uninstall` commands
-- [ ] 👀 Stress test (CPU load) and watch the ramp up and down
-- [ ] Measure memory/CPU footprint
+- [x] Smoothing + hysteresis + deadband; only write when the target really changes
+- [x] Sensor failure -> high duty; emergency thresholds -> 100 %
+- [x] Restore baseline curve on SIGTERM / SIGINT
+- [x] Re-init after wake from sleep and on USB reconnect
+- [x] launchd: LaunchDaemon (runs before login) with KeepAlive; `install` / `uninstall` commands
+- [x] 👀 Stress test: 16 threads (openssl) -> CPU 79 °C, fans 75 % / pump 97 % in ~20 s; back to
+      20 % / 40 % ~40 s after the load stops
+- [x] Footprint: 650 KB binary, 3.5 MB RSS, ~0 % CPU
+- [ ] 👀 Install with sudo, reboot, check it starts before login and survives sleep/wake
 
 ## Phase 3: LCD
 
