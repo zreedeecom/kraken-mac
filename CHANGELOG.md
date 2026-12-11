@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 ### Added
 
+- `kraken-mac lcd`: show LCD settings, switch to the built-in liquid temperature screen
+  (`lcd liquid`), set brightness (`lcd brightness 0-100`) and orientation (`lcd orientation 0|90|180|270`).
 - Background service (`kraken-mac run`, installed with `sudo kraken-mac install` as a launchd
   daemon that starts at boot, before login).
   - Pump and fan duty follow the CPU temperature (SMC) on top of a liquid-temperature curve stored

@@ -71,6 +71,12 @@ impl Status {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct LcdInfo {
+    pub brightness: u8,
+    pub orientation: u16,
+}
+
 pub struct Kraken {
     dev: HidDevice,
     /// Print every report sent and received (for protocol debugging).
@@ -114,6 +120,36 @@ impl Kraken {
     /// Fixed duty: a flat curve.
     pub fn set_fixed(&mut self, channel: Channel, duty: u8) -> Result<()> {
         self.set_curve(channel, &[duty; CURVE_POINTS])
+    }
+
+    /// Current LCD brightness (%) and orientation (degrees).
+    pub fn lcd_info(&mut self) -> Result<LcdInfo> {
+        let r = self.request(&[0x30, 0x01], [0x31, 0x01])?;
+        Ok(LcdInfo {
+            brightness: r[0x18],
+            orientation: r[0x1a] as u16 * 90,
+        })
+    }
+
+    /// Set LCD brightness (0-100 %) and orientation (0, 90, 180 or 270°).
+    pub fn set_lcd(&mut self, brightness: u8, orientation: u16) -> Result<()> {
+        if !orientation.is_multiple_of(90) || orientation >= 360 {
+            bail!("orientation must be 0, 90, 180 or 270");
+        }
+        let o = (orientation / 90) as u8;
+        self.write(&[0x30, 0x02, 0x01, brightness.min(100), 0x00, 0x00, 0x01, o])
+    }
+
+    /// Switch the LCD to the built-in liquid temperature screen.
+    pub fn lcd_liquid(&mut self) -> Result<()> {
+        let r = self.request(&[0x38, 0x01, 0x02, 0x00], [0x39, 0x01])?;
+        if r[14] != 0x01 {
+            bail!(
+                "the device rejected the screen change (status {:#04x})",
+                r[14]
+            );
+        }
+        Ok(())
     }
 
     /// Send a command and wait for the reply starting with `reply`, skipping

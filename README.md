@@ -16,7 +16,7 @@ small native daemon, written in Rust, that brings back temperature-based control
 - Drive pump and fan duty from configurable curves based on CPU and liquid temperature.
 - Fail safe: if a sensor or the daemon fails, the cooler falls back to a liquid-temperature curve
   stored in the device firmware, never to a low fixed speed.
-- Show liquid and CPU temperature on the pump's LCD.
+- Show liquid and CPU temperature on the pump's LCD (the built-in liquid screen works today).
 - Small footprint: a single binary, no runtime, a few MB of memory.
 
 ## Supported hardware
@@ -74,6 +74,10 @@ sudo kraken-mac install           Install and start as a background service
 sudo kraken-mac uninstall         Stop and remove the background service
 kraken-mac set <pump|fan> <DUTY>  Set a fixed duty in % (clamped: pump 30-100, fan 20-100)
 kraken-mac restore                Load the liquid-temperature baseline curves
+kraken-mac lcd                    Show LCD brightness and orientation
+kraken-mac lcd liquid             Show the built-in liquid temperature screen
+kraken-mac lcd brightness <0-100> Set LCD brightness
+kraken-mac lcd orientation <DEG>  Rotate the LCD: 0, 90, 180 or 270
 kraken-mac print-config           Print the default configuration
 kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 ```
@@ -99,6 +103,8 @@ Everyday operations once the service is installed.
 | Update after pulling new code | `cargo build --release && sudo ./target/release/kraken-mac install` |
 | Remove everything but the config and log | `sudo kraken-mac uninstall` |
 | See the default config | `kraken-mac print-config` |
+| Put the LCD back on the liquid temperature screen | `kraken-mac lcd liquid` |
+| Change LCD brightness / rotation | `kraken-mac lcd brightness 70`, `kraken-mac lcd orientation 90` |
 | Debug the USB protocol | `kraken-mac status --trace` |
 
 Reinstalling keeps your config. A config with errors is rejected by `install` before the running

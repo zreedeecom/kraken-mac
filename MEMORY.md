@@ -12,8 +12,10 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Reinicio probado (2026-12-11): arranca ~15 s antes del login y al apagar deja la curva base.
   Reposo/despertar sin probar: el
   Ryzentosh nunca tuvo un sleep estable y Luis no lo usa (enciende/apaga). No perseguirlo.
-- Siguiente: fase 3, LCD. Primero modo líquido de fábrica, brillo y orientación; antes de subir
-  imágenes periódicas, investigar si los "buckets" son flash y su desgaste.
+- Fase 3a hecha: `kraken-mac lcd` (modo líquido de fábrica, brillo, orientación). La Kraken guarda
+  brillo 50 % y orientación 270° (de Windows), y se ve bien. Siguiente: investigar si los
+  "buckets" de imágenes son flash y su desgaste antes de refrescar una imagen con la CPU.
+- Fase 4: Luis quiere app de barra de menús con ajustes de LCD y editor gráfico de curvas.
 
 ## Hardware y hechos medidos
 

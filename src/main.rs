@@ -25,6 +25,10 @@ Usage:
   kraken-mac restore [--config PATH]
                                     Load the liquid-temperature baseline curves
   kraken-mac print-config           Print the default configuration
+  kraken-mac lcd                    Show LCD brightness and orientation
+  kraken-mac lcd liquid             Show the built-in liquid temperature screen
+  kraken-mac lcd brightness <0-100> Set LCD brightness
+  kraken-mac lcd orientation <DEG>  Rotate the LCD: 0, 90, 180 or 270
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 
 Config: /usr/local/etc/kraken-mac.toml (built-in defaults if missing)
@@ -44,6 +48,7 @@ fn main() -> Result<()> {
             print!("{}", config::DEFAULT_TOML);
             Ok(())
         }
+        Some("lcd") => lcd(arg(1), arg(2), args.iter().any(|a| a == "--trace")),
         Some("smc-dump") => smc_dump(arg(1)),
         Some("-h" | "--help") | None => {
             print!("{USAGE}");
@@ -153,5 +158,38 @@ fn watch(kraken: &mut Kraken) -> Result<()> {
             s.fan_duty
         );
     }
+    Ok(())
+}
+
+fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
+    let api = hidapi::HidApi::new()?;
+    let mut kraken = Kraken::open(&api)?;
+    kraken.trace = trace;
+    kraken.initialize()?;
+    let info = kraken.lcd_info()?;
+    let number = || -> Result<u16> {
+        match value.and_then(|v| v.trim_end_matches(['%', '°']).parse().ok()) {
+            Some(n) => Ok(n),
+            None => bail!("missing or invalid value"),
+        }
+    };
+    match action {
+        None | Some("--trace") => {}
+        Some("liquid") => kraken.lcd_liquid()?,
+        Some("brightness") => {
+            let b = number()?;
+            if b > 100 {
+                bail!("brightness must be between 0 and 100");
+            }
+            kraken.set_lcd(b as u8, info.orientation)?;
+        }
+        Some("orientation") => kraken.set_lcd(info.brightness, number()?)?,
+        Some(other) => bail!("unknown lcd action: {other}"),
+    }
+    let info = kraken.lcd_info()?;
+    println!(
+        "LCD brightness {} %, orientation {}°",
+        info.brightness, info.orientation
+    );
     Ok(())
 }

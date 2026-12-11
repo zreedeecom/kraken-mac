@@ -53,9 +53,10 @@ fans up to ~1750 rpm at 100 %.
 
 ## Phase 3: LCD
 
-- [ ] Built-in liquid temperature mode (`0x38 0x01 0x02 0x00`)
-- [ ] Brightness and orientation
-- [ ] 👀 Check the LCD
+- [x] Built-in liquid temperature mode (`0x38 0x01 0x02 0x00` -> reply `0x39 0x01`, byte 14 = 1)
+- [x] Brightness and orientation (`0x30 0x01` -> `0x31 0x01`: brightness byte 0x18, orientation
+      byte 0x1a in 90° steps; set with `0x30 0x02`). Kept by the device: 50 % and 270° from Windows
+- [x] 👀 Check the LCD: "NZXT 30° Liquid", upright, brightness fine
 - [ ] Research before streaming custom images: are buckets flash? wear? streaming mode? safe rate?
 - [ ] Bulk endpoint on macOS while hidapi holds the HID interface
 - [ ] Render a 320x320 dashboard (CPU temp, liquid temp, rpm) with a bitmap font, minimal deps
@@ -63,7 +64,12 @@ fans up to ~1750 rpm at 100 %.
 
 ## Phase 4: polish and release (optional)
 
-- [ ] Menu bar app talking to the daemon over a Unix socket
+- [ ] Menu bar app talking to the daemon over a Unix socket (Luis wants it):
+  - live status (CPU, liquid, rpm, duty)
+  - settings: LCD brightness/orientation/mode
+  - graphical curve editor instead of editing the TOML
+  - the daemon runs as root and owns the root-owned config: the app sends changes over the
+    socket, the daemon validates, saves and hot-reloads them
 - [ ] Ad-hoc signing for personal use; Developer ID + notarization later
 - [ ] Homebrew tap, GitHub releases
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models
