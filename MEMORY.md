@@ -7,7 +7,8 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Fases 0-2 cerradas y probadas (2026-12-11): lectura, control manual y daemon. Plan en `todo.md`,
   historial en `CHANGELOG.md`.
 - **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
-  binario en `/usr/local/bin`, config en `/usr/local/etc/kraken-mac.toml`, log en
+  binario en `/Library/PrivilegedHelperTools` (enlace en `/usr/local/bin`), config en
+  `/etc/kraken-mac.toml`, log en
   `/var/log/kraken-mac.log`). Reinicio probado: arranca ~15 s antes del login.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
@@ -52,5 +53,6 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - launchd abre el log una vez: newsyslog no basta para rotarlo (pendiente en `todo.md`).
 - Al parar procesos de prueba: capturar PIDs y matar por PID. En zsh, `kill $pids` con una cadena
   falla; usar un array. `pgrep -f` también encuentra el envoltorio de zsh.
-- Los cambios en `/usr/local/bin` requieren reinstalar: `cargo build --release` y
+- `/usr/local/{bin,etc}` son de Luis (Homebrew): nada que ejecute o lea el daemon (root) puede vivir
+  ahí. Los cambios de código requieren reinstalar: `cargo build --release` y
   `sudo ./target/release/kraken-mac install` (conserva la config).

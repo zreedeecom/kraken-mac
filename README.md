@@ -55,12 +55,17 @@ cargo build --release
 sudo ./target/release/kraken-mac install    # install as a launchd service, starts at boot
 ```
 
+The service runs as root, so everything it runs or reads lives in root-owned locations: on many
+Macs `/usr/local/bin` and `/usr/local/etc` belong to the user (Homebrew), and a root service
+started from there could be hijacked by any program running as that user.
+
 This installs:
 
 | Path | What |
 | --- | --- |
-| `/usr/local/bin/kraken-mac` | the binary |
-| `/usr/local/etc/kraken-mac.toml` | configuration (kept on reinstall) |
+| `/Library/PrivilegedHelperTools/kraken-mac` | the binary (root-owned) |
+| `/usr/local/bin/kraken-mac` | link to it, so `kraken-mac` works in any terminal |
+| `/etc/kraken-mac.toml` | configuration (root-owned, kept on reinstall) |
 | `/Library/LaunchDaemons/kraken-mac.plist` | launchd service |
 | `/var/log/kraken-mac.log` | log |
 
@@ -99,7 +104,7 @@ Everyday operations once the service is installed.
 | See temperatures and speeds | `kraken-mac status` |
 | Follow what the service is doing | `tail -f /var/log/kraken-mac.log` |
 | Check the service is loaded and running | `sudo launchctl print system/kraken-mac \| grep -E "state\|pid"` |
-| Change the curves | edit `/usr/local/etc/kraken-mac.toml` (with `sudo`), then restart |
+| Change the curves | `sudo nano /etc/kraken-mac.toml`, then restart |
 | Restart the service | `sudo launchctl kickstart -k system/kraken-mac` |
 | Stop it until the next boot | `sudo launchctl bootout system/kraken-mac` |
 | Start it again | `sudo launchctl bootstrap system /Library/LaunchDaemons/kraken-mac.plist` |
@@ -115,7 +120,8 @@ Everyday operations once the service is installed.
 | Debug the USB protocol | `kraken-mac status --trace` |
 
 Reinstalling keeps your config. A config with errors is rejected by `install` before the running
-service is touched, so the previous one keeps running.
+service is touched, so the previous one keeps running. `install` waits for the old service to stop
+(it restores the LCD and curves on the way out) before starting the new one.
 
 ## Troubleshooting
 
@@ -126,13 +132,13 @@ service is touched, so the previous one keeps running.
   service runs pump and fans at 100 %, on purpose.
 - **Fans stuck at 100 %**: look at the log. `CPU temperature unavailable` or `EMERGENCY` explain it.
 - **Nothing in the log after a reboot**: `sudo launchctl print system/kraken-mac` shows the last
-  exit code; run `sudo /usr/local/bin/kraken-mac run` in a terminal to see the error.
+  exit code; run `sudo kraken-mac run` in a terminal to see the error.
 - **`--trace` output**: the device replies include an identifier (bytes 2 to 13). Mask them before
   posting traces publicly.
 
 ## Configuration
 
-Edit `/usr/local/etc/kraken-mac.toml`, then restart the service with
+Edit `/etc/kraken-mac.toml` (`sudo nano /etc/kraken-mac.toml`), then restart the service with
 `sudo launchctl kickstart -k system/kraken-mac`. The defaults (`kraken-mac print-config`):
 
 ```toml

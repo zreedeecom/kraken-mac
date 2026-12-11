@@ -38,7 +38,7 @@ Usage:
                                     Render the dashboard to a file with sample values
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 
-Config: /usr/local/etc/kraken-mac.toml (built-in defaults if missing)
+Config: /etc/kraken-mac.toml (built-in defaults if missing)
 ";
 
 fn main() -> Result<()> {

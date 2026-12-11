@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 ## [Unreleased]
 
+### Security
+
+- The service's binary and config now live in root-owned locations
+  (`/Library/PrivilegedHelperTools/kraken-mac`, `/etc/kraken-mac.toml`). `/usr/local/bin` and
+  `/usr/local/etc` are often user-writable (Homebrew), which let any user process replace code
+  run as root. `install` moves an existing config and leaves a `kraken-mac` link in
+  `/usr/local/bin`.
+
+### Fixed
+
+- `install` could fail with "Bootstrap failed: 5: Input/output error" when reinstalling: it now
+  waits for the old service to stop and retries.
+
 ### Added
 
 - LCD dashboard drawn by the service: CPU temperature with a gauge ring that changes colour, plus
@@ -29,7 +42,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
   - Reinitializes the device after sleep and on reconnect; restores the liquid baseline on a clean
     stop.
   - Logs every speed change to `/var/log/kraken-mac.log`.
-- TOML configuration at `/usr/local/etc/kraken-mac.toml` (`kraken-mac print-config` shows the
+- TOML configuration at `/etc/kraken-mac.toml` (`kraken-mac print-config` shows the
   defaults).
 - `kraken-mac uninstall` to stop and remove the service.
 - `kraken-mac restore` to load the liquid-temperature baseline curves.

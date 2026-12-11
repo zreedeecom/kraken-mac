@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use crate::render::Field;
 
-pub const DEFAULT_PATH: &str = "/usr/local/etc/kraken-mac.toml";
+pub const DEFAULT_PATH: &str = "/etc/kraken-mac.toml";
 
 /// Commented default config, written on install and printed by `print-config`.
 pub const DEFAULT_TOML: &str = r#"# kraken-mac configuration
