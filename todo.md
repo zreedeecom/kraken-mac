@@ -82,7 +82,7 @@ fans up to ~1750 rpm at 100 %.
       apply live. Footprint 11 MB. Installed in /Applications
 - [ ] 👀 Open at login survives a reboot (ad-hoc signed `SMAppService.mainApp`)
 - [x] Restore Defaults in the curve editor (daemon `get_defaults`); System/Light/Dark appearance
-- [ ] 👀 Reinstall the daemon and try Restore Defaults + appearance (UI stays English: Luis)
+- [x] 👀 Daemon reinstalled; Restore Defaults and appearance checked by Luis (UI stays English)
 - [ ] Ad-hoc signing for personal use; Developer ID + notarization later
 - [ ] Homebrew tap, GitHub releases
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models
