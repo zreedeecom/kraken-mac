@@ -6,6 +6,13 @@ struct MenuView: View {
     @Environment(\.openWindow) private var openWindow
     @AppStorage(Appearance.key) private var appearance = Appearance.system
 
+    private var versions: String {
+        let app = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        var text = "kraken-mac app \(app ?? "dev")"
+        if let service = model.serviceVersion { text += " · service \(service)" }
+        return text
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let problem = model.problem {
@@ -50,6 +57,9 @@ struct MenuView: View {
                 .font(.caption)
                 Button("Quit") { NSApp.terminate(nil) }
             }
+            Text(versions)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
         }
         .padding(14)
         .frame(width: 330)

@@ -2,29 +2,40 @@
 
 Fan, pump and LCD control for **NZXT Kraken Z** liquid coolers (Z53, Z63, Z73) on macOS.
 
-NZXT CAM only exists for Windows. On a Mac (typically a Hackintosh) the Kraken boots into its
-default mode: pump and fans spin at a fixed speed no matter how hot the CPU gets. `kraken-mac` is a
-small native daemon, written in Rust, that brings back temperature-based control.
+NZXT CAM only exists for Windows. On a Mac (typically a Hackintosh) the Kraken is left on its own:
+it follows a slow built-in curve based on the liquid temperature alone, so pump and fans stay low
+however hot the CPU gets. `kraken-mac` is a small native service, written in Rust, that brings back
+CPU-aware control, plus a menu bar app to watch and tune it.
 
-> **Status: experimental.** Under active development and tested on one machine so far. Use at your
-> own risk.
+> **Status: early.** Version 0.1, tested on one machine (Kraken Z73 on a Ryzen Hackintosh). Use at
+> your own risk.
 
-## Goals
+## Features
 
-- Read liquid temperature, pump and fan speed from the Kraken over USB.
-- Read CPU temperature from the SMC (VirtualSMC sensor plugins on Hackintosh).
-- Drive pump and fan duty from configurable curves based on CPU and liquid temperature.
-- Fail safe: if a sensor or the daemon fails, the cooler falls back to a liquid-temperature curve
-  stored in the device firmware, never to a low fixed speed.
-- Show live readings on the pump's LCD: CPU temperature with a gauge ring, liquid temperature,
-  pump and fan speed (configurable), or the built-in liquid screen.
-- Small footprint: a single binary, no runtime, a few MB of memory.
+- Pump and fan duty from configurable curves, based on the CPU temperature (from the SMC) and the
+  liquid temperature (from the Kraken).
+- Fail safe: if the CPU sensor can't be read or a temperature crosses an emergency threshold,
+  pump and fans go to 100 %. If the service itself stops, the cooler keeps following a
+  liquid-temperature curve stored in its firmware, never a low fixed speed.
+- Live readings on the pump's LCD: CPU temperature with a gauge ring, liquid temperature, pump and
+  fan speed (configurable), or the built-in liquid screen.
+- Menu bar app: live temperatures, LCD settings and a graphical curve editor.
+- Small footprint: a single ~1.2 MB binary, about 6 MB of memory, no measurable CPU.
+
+## Requirements
+
+- macOS 13 or later (developed on macOS 15). Intel or AMD; Apple Silicon is untested.
+- A Kraken Z53, Z63 or Z73 connected to an internal USB header.
+- A readable CPU temperature in the SMC: on a Hackintosh, a VirtualSMC sensor plugin (see
+  [CPU temperature on a Hackintosh](#cpu-temperature-on-a-hackintosh)).
+- To build: Rust 1.88 or newer, and Xcode or the Command Line Tools for the menu bar app.
 
 ## Supported hardware
 
 | Device | USB ID | Status |
 | --- | --- | --- |
-| NZXT Kraken Z53 / Z63 / Z73 | `1e71:3008` | in development (tested on Z73) |
+| NZXT Kraken Z73 | `1e71:3008` | tested (firmware 5.11.0) |
+| NZXT Kraken Z53 / Z63 | `1e71:3008` | same device and protocol, untested |
 
 Other Kraken models (X3, 2023, 2024) use a similar protocol and may be added later.
 
@@ -42,9 +53,6 @@ cooling. The cooler always runs at whichever asks for more.
 - If the daemon dies, the firmware keeps following the liquid baseline on its own. On a clean stop
   the plain baseline is restored.
 - The device is reinitialized after sleep and when it is reconnected.
-
-Footprint: ~900 KB binary (fonts included), ~6 MB of memory with the LCD dashboard, no measurable
-CPU.
 
 ## Install
 
@@ -73,17 +81,22 @@ This installs:
 | `/var/log/kraken-mac.log` | log (rotated at 1 MB; the previous one is kept as `.log.1`) |
 | `/var/run/kraken-mac.sock` | control socket, created while the service runs |
 
-To remove it: `sudo kraken-mac uninstall`.
+Then, optionally, the menu bar app: `./app/build.sh --install` (see [Menu bar app](#menu-bar-app)).
+
+To remove everything: `sudo kraken-mac uninstall` (keeps the config and the log), and drag
+`/Applications/Kraken Mac.app` to the Trash.
 
 ## Usage
 
 ```
+kraken-mac --version              Print the version
 kraken-mac status [--trace]       Show device and sensor status (read-only)
 kraken-mac run [--config PATH]    Run the control loop in the foreground
 sudo kraken-mac install           Install and start as a background service
 sudo kraken-mac uninstall         Stop and remove the background service
 kraken-mac set <pump|fan> <DUTY>  Set a fixed duty in % (clamped: pump 30-100, fan 20-100)
-kraken-mac restore                Load the liquid-temperature baseline curves
+kraken-mac restore [--config PATH]
+                                  Load the liquid-temperature baseline curves
 kraken-mac lcd                    Show LCD brightness and orientation
 kraken-mac lcd liquid             Show the built-in liquid temperature screen
 kraken-mac lcd brightness <0-100> Set LCD brightness
@@ -102,8 +115,9 @@ kraken-mac ctl reload             Re-read /etc/kraken-mac.toml after editing it
 ```
 
 `status` works while the service is running. With the service running, `lcd brightness` and
-`lcd orientation` go through it, so the dashboard is redrawn to match. `set` and `restore` are for testing: while the
-service runs, it takes control back within a couple of seconds.
+`lcd orientation` go through it, so the dashboard is redrawn to match; `lcd liquid`, `lcd test` and
+`lcd dashboard` refuse to run while the service draws the dashboard. `set` and `restore` are for
+testing: while the service runs, it takes control back within a couple of seconds.
 
 ## Menu bar app
 
@@ -116,6 +130,7 @@ service runs, it takes control back within a couple of seconds.
   send
 - System, Light or Dark appearance
 - Open at login
+- the app and service versions at the bottom of the menu
 
 Build and install it (needs Xcode or the Command Line Tools; no sudo):
 
@@ -149,9 +164,9 @@ Everyday operations once the service is installed.
 | Go back to the default curves | `kraken-mac print-config > /tmp/k.toml && kraken-mac ctl set-config /tmp/k.toml` |
 | Remove everything but the config and log | `sudo kraken-mac uninstall` |
 | See the default config | `kraken-mac print-config` |
-| Put the LCD back on the liquid temperature screen | `kraken-mac lcd liquid` |
-| Change LCD brightness / rotation | `kraken-mac lcd brightness 70`, `kraken-mac lcd orientation 90` |
-| Change what the LCD shows | edit `[lcd]` in the config, then restart the service |
+| Change what the LCD shows, or go back to the built-in screen | the menu bar app, or edit `[lcd]` in the config and `kraken-mac ctl reload` |
+| Change LCD brightness / rotation | the menu bar app, or `kraken-mac lcd brightness 70`, `kraken-mac lcd orientation 90` |
+| Check the installed version | `kraken-mac --version` |
 | Preview an LCD layout | `kraken-mac lcd preview /tmp/lcd.bmp 65 cpu,liquid,gpu && open /tmp/lcd.bmp` |
 | Debug the USB protocol | `kraken-mac status --trace` |
 
@@ -167,6 +182,11 @@ service is touched, so the previous one keeps running. `install` waits for the o
   different key. Run `kraken-mac smc-dump T` and set `cpu_sensor` in the config. Until then the
   service runs pump and fans at 100 %, on purpose.
 - **Fans stuck at 100 %**: look at the log. `CPU temperature unavailable` or `EMERGENCY` explain it.
+- **The menu bar app says the service is not running**: install it (`sudo kraken-mac install`) or
+  check it with `sudo launchctl print system/kraken-mac`. If the app reports a protocol mismatch,
+  rebuild both from the same checkout.
+- **"not allowed: changes need an administrator account"**: the app and `kraken-mac ctl` can only
+  change settings from an administrator account.
 - **Nothing in the log after a reboot**: `sudo launchctl print system/kraken-mac` shows the last
   exit code; run `sudo kraken-mac run` in a terminal to see the error.
 - **`--trace` output**: the device replies include an identifier (bytes 2 to 13). Mask them before

@@ -21,6 +21,7 @@ const USAGE: &str = "\
 kraken-mac: NZXT Kraken Z control for macOS
 
 Usage:
+  kraken-mac --version              Print the version
   kraken-mac status [--trace]       Show device and sensor status (read-only)
   kraken-mac run [--config PATH]    Run the control loop in the foreground
   sudo kraken-mac install           Install and start as a background service
@@ -68,6 +69,10 @@ fn main() -> Result<()> {
         }
         Some("lcd") => lcd(arg(1), arg(2), args.iter().any(|a| a == "--trace")),
         Some("smc-dump") => smc_dump(arg(1)),
+        Some("-V" | "--version") => {
+            println!("kraken-mac {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         Some("-h" | "--help") | None => {
             print!("{USAGE}");
             Ok(())
@@ -227,6 +232,13 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
         println!("LCD {key} set to {n} (through the service)");
         return Ok(());
     }
+    // These would be overwritten by (or fight with) the service's dashboard.
+    if matches!(action, Some("liquid" | "test" | "dashboard")) && service_draws_dashboard() {
+        bail!(
+            "the service is drawing the dashboard on the LCD; change the screen mode in the menu \
+             bar app, or set [lcd] mode in /etc/kraken-mac.toml and run `kraken-mac ctl reload`"
+        );
+    }
     let api = hidapi::HidApi::new()?;
     let mut kraken = Kraken::open(&api)?;
     kraken.trace = trace;
@@ -291,6 +303,12 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
         info.brightness, info.orientation
     );
     Ok(())
+}
+
+/// Whether a running service has the LCD in dashboard mode.
+fn service_draws_dashboard() -> bool {
+    ipc::request(&serde_json::json!({"cmd": "get_config"}))
+        .is_ok_and(|r| r["config"]["lcd"]["mode"] == "dashboard")
 }
 
 /// Render the dashboard with sample values to a BMP file (no device needed).

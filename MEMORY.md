@@ -4,15 +4,14 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 
 ## Estado
 
-- Fases 0-3 cerradas y probadas (2026-12-11): lectura, control, daemon y LCD (dashboard con anillo,
-  Luis OK). Plan en `todo.md`, historial en `CHANGELOG.md`.
+- **v0.1.0 publicada** (2026-12-11): fases 0-4 cerradas (control, daemon, LCD, socket y app).
+  Plan en `todo.md`, historial en `CHANGELOG.md`, pasos de release en `CLAUDE.md`.
 - **Instalado en el Ryzentosh** como LaunchDaemon: binario en `/Library/PrivilegedHelperTools`
   (enlace en `/usr/local/bin`), config `/etc/kraken-mac.toml`, log `/var/log/kraken-mac.log`.
   Reinicio probado: arranca ~15 s antes del login.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
-- Fase 4: socket de control y app de barra de menús (`app/`, SwiftUI, 11 MB) hechos y probados con
-  Luis (2026-12-11); app en /Applications. Publicado: github.com/zreedeecom/kraken-mac (público).
+- App de barra de menús en /Applications (11 MB). Repo público: github.com/zreedeecom/kraken-mac.
   Queda: login tras reinicio, Developer ID y Homebrew (ver `todo.md`). Las curvas actuales son de
   Luis (zona 50-60 °C más pronunciada a propósito): no tocarlas.
 
@@ -25,7 +24,7 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C. Ruido "muy tolerable" (Luis).
 - `yes > /dev/null` no sirve como prueba de carga: casi todo es tiempo de sistema y la CPU no pasa
   de ~59 °C.
-- Consumo del daemon: binario de ~900 KB (con fuentes), ~6 MB de RSS con la LCD, ~0 % de CPU
+- Consumo del daemon: binario de ~1,2 MB (con fuentes), ~6 MB de RSS con la LCD, ~0 % de CPU
   (búferes reutilizados y una transferencia por imagen; antes 15-19 MB).
 - LCD: memoria de imágenes volátil (no flash, sin desgaste); imágenes por la interfaz USB 0
   (vendor, bulk OUT) con `nusb`; ~90 ms por imagen de 320x320. Brillo 50 % y orientación 270° los

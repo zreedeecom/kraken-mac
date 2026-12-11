@@ -47,7 +47,6 @@ fans up to ~1750 rpm at 100 %.
       shutdown restored the baseline
 - [ ] Sleep/wake: untested (this Ryzentosh has no stable sleep); the wake re-init and the duty
       mismatch check stay as defensive code
-
 - [x] Log rotation: the daemon renames the log at 1 MB and reopens stdout/stderr (`.log.1` kept)
 
 ## Phase 3: LCD
@@ -69,7 +68,7 @@ fans up to ~1750 rpm at 100 %.
 - [x] Reinstalled: single-transfer upload works (no LCD errors), RSS ~6 MB (was 15-19 MB)
 - [x] Install fixes: root-owned paths (security), wait for the old service before bootstrapping
 
-## Phase 4: polish and release (optional)
+## Phase 4: menu bar app and release
 
 - [x] Daemon side: control socket `/var/run/kraken-mac.sock` (JSON lines, protocol 1), reads
       open, writes for admin group; validates, saves atomically, hot-reloads (LCD mode included);
@@ -85,9 +84,15 @@ fans up to ~1750 rpm at 100 %.
 - [x] 👀 Daemon reinstalled; Restore Defaults and appearance checked by Luis (UI stays English)
 - [x] Ad-hoc signing for personal use (daemon binary built locally, app via `app/build.sh`)
 - [x] Public repo: github.com/zreedeecom/kraken-mac (history checked for personal data first)
+- [x] Docs: install, requirements, config, troubleshooting, control socket (README)
+- [x] v0.1.0: changelog, `--version`, MSRV 1.88, tag and GitHub release (source only)
+
+## Later
+
 - [ ] Developer ID signing + notarization (if Luis joins the Apple Developer Program): needed so
       prebuilt downloads open without Gatekeeper warnings; sign daemon and app, `notarytool`, staple
 - [ ] Homebrew: own tap (`zreedeecom/homebrew-tap`) with a formula that builds the daemon (and a
       cask for the app once it is notarized); `install` still needs sudo, document it as a caveat
 - [ ] GitHub releases with prebuilt binaries (best after notarization)
-- [ ] Docs: install, config, troubleshooting, adding other Kraken models
+- [ ] Docs: how to add other Kraken models (X3, 2023, 2024)
+- [ ] Apple Silicon: untested (SMC keys differ; `Tp01` is in the candidate list)

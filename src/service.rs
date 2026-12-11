@@ -17,8 +17,6 @@ pub const LABEL: &str = "kraken-mac";
 const BIN_PATH: &str = "/Library/PrivilegedHelperTools/kraken-mac";
 /// Convenience link for the CLI; it only points at the root-owned binary.
 const CLI_LINK: &str = "/usr/local/bin/kraken-mac";
-/// Config location used by versions before 0.1 shipped; migrated on install.
-const OLD_CONFIG: &str = "/usr/local/etc/kraken-mac.toml";
 const PLIST_PATH: &str = "/Library/LaunchDaemons/kraken-mac.plist";
 pub const LOG_PATH: &str = "/var/log/kraken-mac.log";
 
@@ -107,11 +105,8 @@ pub fn install() -> Result<()> {
     // Validate the config before touching the running service, so a bad edit
     // doesn't leave the machine without a daemon.
     let cfg_path = Path::new(config::DEFAULT_PATH);
-    let migrate = !cfg_path.exists() && Path::new(OLD_CONFIG).exists();
     if cfg_path.exists() {
         config::Config::load(cfg_path)?;
-    } else if migrate {
-        config::Config::load(Path::new(OLD_CONFIG))?;
     }
 
     if stop_service()? {
@@ -130,20 +125,22 @@ pub fn install() -> Result<()> {
     own_by_root(BIN_PATH, 0o755)?;
     println!("binary  {BIN_PATH}");
 
-    // CLI convenience link (replaces the binary older versions put there).
-    if fs::create_dir_all("/usr/local/bin").is_ok() {
-        let _ = fs::remove_file(CLI_LINK);
-        match symlink(BIN_PATH, CLI_LINK) {
-            Ok(()) => println!("command {CLI_LINK} -> {BIN_PATH}"),
-            Err(e) => println!("note: could not create {CLI_LINK}: {e}"),
+    // CLI convenience link. Only a link is replaced, never someone else's file.
+    match fs::symlink_metadata(CLI_LINK) {
+        Ok(m) if !m.file_type().is_symlink() => {
+            println!("note: {CLI_LINK} exists and is not a link; left alone");
+        }
+        _ => {
+            let _ = fs::create_dir_all("/usr/local/bin");
+            let _ = fs::remove_file(CLI_LINK);
+            match symlink(BIN_PATH, CLI_LINK) {
+                Ok(()) => println!("command {CLI_LINK} -> {BIN_PATH}"),
+                Err(e) => println!("note: could not create {CLI_LINK}: {e}"),
+            }
         }
     }
 
-    if migrate {
-        fs::copy(OLD_CONFIG, cfg_path)?;
-        fs::remove_file(OLD_CONFIG)?;
-        println!("config  {} (moved from {OLD_CONFIG})", cfg_path.display());
-    } else if cfg_path.exists() {
+    if cfg_path.exists() {
         println!("config  {} (kept existing)", cfg_path.display());
     } else {
         fs::write(cfg_path, config::DEFAULT_TOML)?;

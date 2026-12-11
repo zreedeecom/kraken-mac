@@ -2,6 +2,7 @@
 name = "kraken-mac"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
 description = "Fan, pump and LCD control for NZXT Kraken Z coolers on macOS"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/zreedeecom/kraken-mac"
