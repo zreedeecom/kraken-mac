@@ -12,8 +12,7 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
   `/var/log/kraken-mac.log`). Reinicio probado: arranca ~15 s antes del login.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
-- Fase 3 (LCD) hecha en código: dashboard con anillo (Luis lo aprueba en la pantalla real).
-  Pendiente: reinstalar y verlo actualizarse con carga.
+- Fase 3 (LCD) cerrada: dashboard con anillo, probado con carga en la pantalla real (Luis OK).
 - Fase 4: Luis quiere app de barra de menús con casillas para elegir los datos de la LCD, brillo, y
   editor gráfico de curvas.
 
@@ -26,7 +25,8 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C. Ruido "muy tolerable" (Luis).
 - `yes > /dev/null` no sirve como prueba de carga: casi todo es tiempo de sistema y la CPU no pasa
   de ~59 °C.
-- Consumo del daemon: binario de ~900 KB (con fuentes), ~4 MB de RSS, ~0 % de CPU.
+- Consumo del daemon: binario de ~900 KB (con fuentes), ~6 MB de RSS con la LCD, ~0 % de CPU
+  (búferes reutilizados y una transferencia por imagen; antes 15-19 MB).
 - LCD: memoria de imágenes volátil (no flash, sin desgaste); imágenes por la interfaz USB 0
   (vendor, bulk OUT) con `nusb`; ~90 ms por imagen de 320x320. Brillo 50 % y orientación 270° los
   guarda la Kraken.

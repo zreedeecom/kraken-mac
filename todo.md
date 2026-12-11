@@ -67,8 +67,8 @@ fans up to ~1750 rpm at 100 %.
 - [x] 👀 Reinstalled; load test: CPU 78 °C, fans 68 %, pump 93 %, no LCD errors in the log
 - [x] Memory: RSS 4 MB -> 15-19 MB with the LCD, stable over time (no leak). Frame buffers now
       reused and the frame sent in one bulk transfer instead of 800 x 512 B
-- [ ] 👀 Reinstall: check the single-transfer upload works on the device and measure RSS again;
-      if still high, find out what nusb/IOKit loads
+- [x] Reinstalled: single-transfer upload works (no LCD errors), RSS ~6 MB (was 15-19 MB)
+- [x] Install fixes: root-owned paths (security), wait for the old service before bootstrapping
 
 ## Phase 4: polish and release (optional)
 

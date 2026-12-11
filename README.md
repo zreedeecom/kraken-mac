@@ -43,7 +43,8 @@ cooling. The cooler always runs at whichever asks for more.
   the plain baseline is restored.
 - The device is reinitialized after sleep and when it is reconnected.
 
-Footprint: ~900 KB binary (fonts included), a few MB of memory, no measurable CPU.
+Footprint: ~900 KB binary (fonts included), ~6 MB of memory with the LCD dashboard, no measurable
+CPU.
 
 ## Install
 
