@@ -3,6 +3,7 @@ mod control;
 mod curve;
 mod daemon;
 mod kraken;
+mod lcd;
 mod service;
 mod smc;
 
@@ -29,6 +30,7 @@ Usage:
   kraken-mac lcd liquid             Show the built-in liquid temperature screen
   kraken-mac lcd brightness <0-100> Set LCD brightness
   kraken-mac lcd orientation <DEG>  Rotate the LCD: 0, 90, 180 or 270
+  kraken-mac lcd test               Show an orientation test pattern
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 
 Config: /usr/local/etc/kraken-mac.toml (built-in defaults if missing)
@@ -176,6 +178,14 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
     match action {
         None | Some("--trace") => {}
         Some("liquid") => kraken.lcd_liquid()?,
+        Some("test") => {
+            let mut lcd = lcd::Lcd::open()?;
+            lcd.reset(&mut kraken)?;
+            let frame = lcd::rotate(&lcd::test_pattern(), info.orientation);
+            let t = std::time::Instant::now();
+            lcd.show(&mut kraken, &frame)?;
+            println!("test pattern uploaded in {} ms", t.elapsed().as_millis());
+        }
         Some("brightness") => {
             let b = number()?;
             if b > 100 {

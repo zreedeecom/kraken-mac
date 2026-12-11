@@ -142,14 +142,52 @@ impl Kraken {
 
     /// Switch the LCD to the built-in liquid temperature screen.
     pub fn lcd_liquid(&mut self) -> Result<()> {
-        let r = self.request(&[0x38, 0x01, 0x02, 0x00], [0x39, 0x01])?;
-        if r[14] != 0x01 {
-            bail!(
-                "the device rejected the screen change (status {:#04x})",
-                r[14]
-            );
+        if !self.command_ok(&[0x38, 0x01, 0x02, 0x00])? {
+            bail!("the device rejected the screen change");
         }
         Ok(())
+    }
+
+    // LCD image memory is split in up to 16 "buckets". An image is uploaded
+    // into a bucket over the bulk endpoint (see `lcd.rs`), then shown.
+
+    /// Free a bucket. Returns false if the device refused.
+    pub fn bucket_delete(&mut self, bucket: u8) -> Result<bool> {
+        self.command_ok(&[0x32, 0x02, bucket])
+    }
+
+    /// Reserve `size_kb` KiB of image memory at `addr_kb` for a bucket.
+    pub fn bucket_setup(&mut self, bucket: u8, addr_kb: u16, size_kb: u16) -> Result<bool> {
+        let [a0, a1] = addr_kb.to_le_bytes();
+        let [s0, s1] = size_kb.to_le_bytes();
+        self.command_ok(&[0x32, 0x01, bucket, bucket + 1, a0, a1, s0, s1, 0x01])
+    }
+
+    /// Show the image stored in a bucket.
+    pub fn bucket_show(&mut self, bucket: u8) -> Result<bool> {
+        self.command_ok(&[0x38, 0x01, 0x04, bucket])
+    }
+
+    /// Announce an upload (sent by NZXT CAM and liquidctl; purpose unknown).
+    pub fn transfer_prepare(&mut self) -> Result<()> {
+        self.request(&[0x36, 0x03], [0x37, 0x03]).map(drop)
+    }
+
+    /// Open a bulk upload into `bucket`.
+    pub fn transfer_start(&mut self, bucket: u8) -> Result<()> {
+        self.request(&[0x36, 0x01, bucket], [0x37, 0x01]).map(drop)
+    }
+
+    /// Close the bulk upload.
+    pub fn transfer_end(&mut self) -> Result<()> {
+        self.write(&[0x36, 0x02])
+    }
+
+    /// Send a command whose reply header is the command's plus one and whose
+    /// byte 14 is 1 on success.
+    fn command_ok(&mut self, cmd: &[u8]) -> Result<bool> {
+        let r = self.request(cmd, [cmd[0] + 1, cmd[1]])?;
+        Ok(r[14] == 0x01)
     }
 
     /// Send a command and wait for the reply starting with `reply`, skipping

@@ -57,8 +57,10 @@ fans up to ~1750 rpm at 100 %.
 - [x] Brightness and orientation (`0x30 0x01` -> `0x31 0x01`: brightness byte 0x18, orientation
       byte 0x1a in 90° steps; set with `0x30 0x02`). Kept by the device: 50 % and 270° from Windows
 - [x] 👀 Check the LCD: "NZXT 30° Liquid", upright, brightness fine
-- [ ] Research before streaming custom images: are buckets flash? wear? streaming mode? safe rate?
-- [ ] Bulk endpoint on macOS while hidapi holds the HID interface
+- [x] Research: image memory is volatile (lost on full power loss), not flash; NZXT CAM itself
+      uploads one image per frame; Linux projects refresh every 0.5-5 s without wear reports
+- [x] Bulk endpoint on macOS while hidapi holds the HID interface: vendor interface 0 is unclaimed,
+      `nusb` claims it; 320x320 upload in ~90 ms; orientation test pattern correct at 270°
 - [ ] Render a 320x320 dashboard (CPU temp, liquid temp, rpm) with a bitmap font, minimal deps
 - [ ] 👀 Check the dashboard on the LCD
 
