@@ -19,6 +19,34 @@ const UPDATE_INTERVAL_500MS: u8 = 1;
 
 pub type Report = [u8; REPORT_LEN];
 
+/// The firmware keeps one duty curve per channel, indexed by liquid
+/// temperature: one duty value for each degree from 20 to 59 °C.
+pub const CURVE_POINTS: usize = 40;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Channel {
+    Pump,
+    Fan,
+}
+
+impl Channel {
+    fn id(self) -> u8 {
+        match self {
+            Channel::Pump => 0x01,
+            Channel::Fan => 0x02,
+        }
+    }
+
+    /// Duty range we allow. The floors match the firmware's own defaults
+    /// (pump 30 %, fans 20 %), so we never run slower than an unmanaged Kraken.
+    pub fn duty_range(self) -> (u8, u8) {
+        match self {
+            Channel::Pump => (30, 100),
+            Channel::Fan => (20, 100),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Status {
     pub liquid_c: f64,
@@ -69,6 +97,23 @@ impl Kraken {
     pub fn status(&mut self) -> Result<Status> {
         let r = self.request(&[0x74, 0x01], [0x75, 0x01])?;
         Status::parse(&r)
+    }
+
+    /// Upload a duty curve (one value per °C of liquid, from 20 to 59 °C).
+    /// Values are clamped to the channel's safe range.
+    pub fn set_curve(&mut self, channel: Channel, curve: &[u8; CURVE_POINTS]) -> Result<()> {
+        let (min, max) = channel.duty_range();
+        let mut msg = [0u8; 4 + CURVE_POINTS];
+        msg[..4].copy_from_slice(&[0x72, channel.id(), 0x00, 0x00]);
+        for (dst, &duty) in msg[4..].iter_mut().zip(curve) {
+            *dst = duty.clamp(min, max);
+        }
+        self.write(&msg)
+    }
+
+    /// Fixed duty: a flat curve.
+    pub fn set_fixed(&mut self, channel: Channel, duty: u8) -> Result<()> {
+        self.set_curve(channel, &[duty; CURVE_POINTS])
     }
 
     /// Send a command and wait for the reply starting with `reply`, skipping

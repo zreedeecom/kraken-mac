@@ -19,11 +19,10 @@ Legend: 👀 = hardware checkpoint, needs Luis to look at the device or listen t
 
 Firmware 5.11.0. Default state seen on macOS: pump 30 % (~1180 rpm), fans 20 % (~500 rpm).
 
-
-- [ ] Write a flat 40-point curve (`0x72 <channel> 0x00 0x00` + duty for 20..59 °C)
-- [ ] `set-fan <duty>` / `set-pump <duty>` with safety clamps (pump floor ~50-60 %)
+- [x] Write a flat 40-point curve (`0x72 <channel> 0x00 0x00` + duty for 20..59 °C)
+- [x] `set <pump|fan> <duty>` with safety floors at the firmware defaults (pump 30 %, fans 20 %)
 - [ ] 👀 Fans at 30 % vs 100 %: audible change, RPM follows in `status`
-- [ ] 👀 Pump at 60 % vs 100 %
+- [ ] 👀 Pump at 30 % vs 100 %
 - [ ] `restore`: write a sane liquid-based curve to firmware
 
 ## Phase 2: daemon
