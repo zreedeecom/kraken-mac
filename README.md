@@ -103,6 +103,27 @@ kraken-mac ctl reload             Re-read /etc/kraken-mac.toml after editing it
 `lcd orientation` go through it, so the dashboard is redrawn to match. `set` and `restore` are for testing: while the
 service runs, it takes control back within a couple of seconds.
 
+## Menu bar app
+
+`app/` holds a small SwiftUI menu bar app (macOS 13 or later) that talks to the service:
+
+- the CPU temperature in the menu bar, with a warning sign when the service is missing, the Kraken
+  is disconnected or the fans are forced to 100 %
+- readings, and the pump screen settings: mode, main reading, up to four more, brightness, rotation
+- a curve editor (Curves…): drag points, click empty space to add one, Apply to send
+- Open at login
+
+Build and install it (needs Xcode or the Command Line Tools; no sudo):
+
+```sh
+./app/build.sh --install     # builds app/build/Kraken Mac.app, copies it to /Applications, opens it
+```
+
+It is signed ad-hoc, which is fine on the Mac that built it. Changes made in the app are validated
+and saved by the service, so they need an administrator account. Memory: about 11 MB.
+
+After reinstalling the app, untick and tick Open at login again if it stops opening at login.
+
 ## Cheat sheet
 
 Everyday operations once the service is installed.
@@ -120,6 +141,8 @@ Everyday operations once the service is installed.
 | Test a config without installing it | `kraken-mac run --config ./my.toml` (stop the service first) |
 | Control fans by hand for a while | stop the service, then `kraken-mac set fan 60` |
 | Update after pulling new code | `cargo build --release && sudo ./target/release/kraken-mac install` |
+| Update the menu bar app | `./app/build.sh --install` |
+| Go back to the default curves | `kraken-mac print-config > /tmp/k.toml && kraken-mac ctl set-config /tmp/k.toml` |
 | Remove everything but the config and log | `sudo kraken-mac uninstall` |
 | See the default config | `kraken-mac print-config` |
 | Put the LCD back on the liquid temperature screen | `kraken-mac lcd liquid` |

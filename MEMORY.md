@@ -11,9 +11,9 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
   Reinicio probado: arranca ~15 s antes del login.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
-- Fase 4 en curso: socket de control instalado y probado con Luis (2026-12-11); ahora la
-  app de barra de menús en SwiftUI (casillas de datos de la LCD, brillo, editor gráfico de curvas).
-  Publicar en GitHub al terminar, sin prisa.
+- Fase 4: socket de control y app de barra de menús (`app/`, SwiftUI, 11 MB) hechos y probados con
+  Luis (2026-12-11); app en /Applications. Queda: login tras reinicio, publicar en GitHub (sin
+  prisa). Las curvas actuales son las que Luis tocó desde la app.
 
 ## Hardware y hechos medidos
 

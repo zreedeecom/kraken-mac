@@ -77,12 +77,11 @@ fans up to ~1750 rpm at 100 %.
 - [x] 👀 Reinstalled: socket root-owned 0666, `ctl status` as user, orientation 0/270 through the
       service redraws the dashboard, dashboard -> liquid -> dashboard via `ctl set-config` (Luis
       saw each), no LCD errors, RSS 6.3 MB
-- [ ] Menu bar app (SwiftUI, SwiftPM, `app/`, macOS 13+, ad-hoc signed `.app` via `build.sh`):
-  - live status in the menu bar, clear message if the service is missing or the protocol differs
-  - LCD: mode, main reading + up to 4 secondary checkboxes, brightness, orientation
-  - curve editor (Swift Charts, drag points, floors shaded, Apply button)
-  - optional: open at login (`SMAppService`), check it works ad-hoc signed
-  - 👀 Luis reviews it on screen; measure its memory
+- [x] Menu bar app (SwiftUI, SwiftPM, `app/`, macOS 13+, ad-hoc signed via `app/build.sh`): live
+      status, LCD settings, curve editor, open at login. 👀 Luis tried it all: screen and curves
+      apply live. Footprint 11 MB. Installed in /Applications
+- [ ] 👀 Open at login survives a reboot (ad-hoc signed `SMAppService.mainApp`)
+- [ ] Maybe: "Restore defaults" button in the curve editor; Spanish localization
 - [ ] Ad-hoc signing for personal use; Developer ID + notarization later
 - [ ] Homebrew tap, GitHub releases
 - [ ] Docs: install, config, troubleshooting, adding other Kraken models
