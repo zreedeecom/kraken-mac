@@ -70,8 +70,12 @@ pub fn install() -> Result<()> {
         config::Config::load(cfg_path)?;
     }
 
-    // Stop a running instance first so the binary can be replaced.
-    let _ = launchctl(&["bootout", &format!("system/{LABEL}")]);
+    // Stop a running instance first so the binary can be replaced. It fails
+    // harmlessly (and noisily) when the service isn't loaded, so stay quiet.
+    let _ = Command::new("/bin/launchctl")
+        .args(["bootout", &format!("system/{LABEL}")])
+        .stderr(std::process::Stdio::null())
+        .status();
 
     let exe = std::env::current_exe()?;
     fs::create_dir_all("/usr/local/bin")?;
