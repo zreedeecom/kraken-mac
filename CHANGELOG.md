@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning:
 
 ### Added
 
+- LCD dashboard drawn by the service: CPU temperature with a gauge ring that changes colour, plus
+  liquid temperature and pump/fan speed. Readings are configurable under `[lcd]` (`cpu`, `gpu`,
+  `liquid`, `fan_rpm`, `pump_rpm`, `fan_duty`, `pump_duty`; 1 to 5). Uploaded only when a value
+  changes; falls back to the built-in liquid screen on errors and when the service stops.
+- `kraken-mac lcd dashboard` (one frame with live readings), `lcd test` (orientation pattern) and
+  `lcd preview` (render to a BMP file without the device).
 - `kraken-mac lcd`: show LCD settings, switch to the built-in liquid temperature screen
   (`lcd liquid`), set brightness (`lcd brightness 0-100`) and orientation (`lcd orientation 0|90|180|270`).
 - Background service (`kraken-mac run`, installed with `sudo kraken-mac install` as a launchd

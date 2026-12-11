@@ -249,7 +249,7 @@ fn lcd_preview(path: Option<&str>, cpu: Option<String>, fields: Option<String>) 
             .map(|f| toml::Value::String(f.trim().to_string()).try_into())
             .collect::<Result<_, _>>()
             .map_err(|e| anyhow::anyhow!("unknown field: {e}"))?,
-        None => vec![render::Field::Cpu, render::Field::Liquid],
+        None => config::Lcd::default().fields,
     };
     let readings = render::Readings {
         cpu: Some(cpu.and_then(|c| c.parse().ok()).unwrap_or(47.0)),

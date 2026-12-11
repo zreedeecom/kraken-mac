@@ -45,9 +45,10 @@ liquid = [[30, 40], [40, 100]]
 # "liquid":    the Kraken's built-in liquid temperature screen
 # "off":       leave the screen alone
 mode = "dashboard"
-# 1 to 4 readings; the first one is shown large with the gauge ring.
+# 1 to 5 readings. The first is shown large with the gauge ring, the second
+# below it, the next two at the top and a fifth at the bottom edge.
 # Available: cpu, gpu, liquid, fan_rpm, pump_rpm, fan_duty, pump_duty
-fields = ["cpu", "liquid"]
+fields = ["cpu", "liquid", "pump_rpm", "fan_rpm"]
 "#;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -75,7 +76,7 @@ impl Default for Lcd {
     fn default() -> Self {
         Self {
             mode: LcdMode::Dashboard,
-            fields: vec![Field::Cpu, Field::Liquid],
+            fields: vec![Field::Cpu, Field::Liquid, Field::PumpRpm, Field::FanRpm],
         }
     }
 }
@@ -124,8 +125,8 @@ impl Config {
     }
 
     fn validate(&self) -> Result<()> {
-        if !(1..=4).contains(&self.lcd.fields.len()) {
-            bail!("lcd.fields: choose between 1 and 4 readings");
+        if !(1..=5).contains(&self.lcd.fields.len()) {
+            bail!("lcd.fields: choose between 1 and 5 readings");
         }
         if !(0.25..=10.0).contains(&self.interval_secs) {
             bail!("interval_secs must be between 0.25 and 10");

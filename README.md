@@ -16,7 +16,8 @@ small native daemon, written in Rust, that brings back temperature-based control
 - Drive pump and fan duty from configurable curves based on CPU and liquid temperature.
 - Fail safe: if a sensor or the daemon fails, the cooler falls back to a liquid-temperature curve
   stored in the device firmware, never to a low fixed speed.
-- Show liquid and CPU temperature on the pump's LCD (the built-in liquid screen works today).
+- Show live readings on the pump's LCD: CPU temperature with a gauge ring, liquid temperature,
+  pump and fan speed (configurable), or the built-in liquid screen.
 - Small footprint: a single binary, no runtime, a few MB of memory.
 
 ## Supported hardware
@@ -42,7 +43,7 @@ cooling. The cooler always runs at whichever asks for more.
   the plain baseline is restored.
 - The device is reinitialized after sleep and when it is reconnected.
 
-Footprint: ~650 KB binary, ~3.5 MB of memory, no measurable CPU.
+Footprint: ~900 KB binary (fonts included), a few MB of memory, no measurable CPU.
 
 ## Install
 
@@ -78,6 +79,10 @@ kraken-mac lcd                    Show LCD brightness and orientation
 kraken-mac lcd liquid             Show the built-in liquid temperature screen
 kraken-mac lcd brightness <0-100> Set LCD brightness
 kraken-mac lcd orientation <DEG>  Rotate the LCD: 0, 90, 180 or 270
+kraken-mac lcd dashboard          Show the dashboard once with live readings
+kraken-mac lcd test               Show an orientation test pattern
+kraken-mac lcd preview FILE.bmp [CPU] [FIELDS]
+                                  Render the dashboard to an image file (no device needed)
 kraken-mac print-config           Print the default configuration
 kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 ```
@@ -105,6 +110,8 @@ Everyday operations once the service is installed.
 | See the default config | `kraken-mac print-config` |
 | Put the LCD back on the liquid temperature screen | `kraken-mac lcd liquid` |
 | Change LCD brightness / rotation | `kraken-mac lcd brightness 70`, `kraken-mac lcd orientation 90` |
+| Change what the LCD shows | edit `[lcd]` in the config, then restart the service |
+| Preview an LCD layout | `kraken-mac lcd preview /tmp/lcd.bmp 65 cpu,liquid,gpu && open /tmp/lcd.bmp` |
 | Debug the USB protocol | `kraken-mac status --trace` |
 
 Reinstalling keeps your config. A config with errors is rejected by `install` before the running
@@ -141,7 +148,27 @@ liquid = [[30, 20], [45, 100]]
 [pump]
 cpu = [[55, 40], [80, 100]]
 liquid = [[30, 40], [40, 100]]
+
+[lcd]
+mode = "dashboard"           # "dashboard", "liquid" (built-in screen) or "off"
+fields = ["cpu", "liquid", "pump_rpm", "fan_rpm"]
 ```
+
+### LCD dashboard
+
+With `mode = "dashboard"` the service draws the screen itself: the first reading in `fields` is
+shown large, with a ring that fills up and turns from green to amber to red; the second goes below
+it, the next two at the top and a fifth at the bottom edge. Available readings: `cpu`, `gpu`,
+`liquid`, `fan_rpm`, `pump_rpm`, `fan_duty`, `pump_duty`.
+
+The image is uploaded only when a shown value changes, at most every 2 seconds (~90 ms per
+upload). The image memory is volatile, so there is no flash wear. If the screen fails, it falls
+back to the built-in liquid screen without affecting cooling; when the service stops, the
+built-in screen is restored so no stale reading is left on display. Brightness and rotation are
+kept by the device (`kraken-mac lcd brightness`, `kraken-mac lcd orientation`).
+
+Try a layout before changing the config:
+`kraken-mac lcd preview /tmp/lcd.bmp 65 cpu,liquid,gpu && open /tmp/lcd.bmp`.
 
 The pump never goes below 30 % and the fans below 20 %, the Kraken's own defaults.
 
@@ -157,6 +184,9 @@ temperature keys and set `cpu_sensor` explicitly. Real Macs should also work, bu
 The USB protocol was reverse engineered by the [liquidctl](https://github.com/liquidctl/liquidctl)
 project and the [liquidtux](https://github.com/liquidctl/liquidtux) Linux kernel drivers. This
 project is an independent Rust implementation for macOS and would not exist without their work.
+
+The LCD font is [Inter](https://github.com/rsms/inter) by Rasmus Andersson, under the SIL Open
+Font License (`assets/fonts/OFL.txt`), subset to basic Latin.
 
 NZXT and Kraken are trademarks of NZXT, Inc. This project is not affiliated with or endorsed by NZXT.
 

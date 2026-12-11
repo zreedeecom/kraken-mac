@@ -98,9 +98,13 @@ impl Field {
         }
     }
 
-    /// The number as shown, without unit ("--" when missing).
+    /// The number as shown, without unit ("--" when missing). Speeds are
+    /// rounded to 10 rpm so the screen doesn't flicker with sensor jitter.
     fn number(self, r: &Readings) -> String {
         match self.value(r) {
+            Some(v) if matches!(self, Field::FanRpm | Field::PumpRpm) => {
+                format!("{}", (v / 10.0).round() as i64 * 10)
+            }
             Some(v) => format!("{}", v.round() as i64),
             None => "--".to_string(),
         }
@@ -177,8 +181,17 @@ impl Renderer {
         };
         self.centred(&mut c, &self.medium, &[(&label, GREY)], 26.0, 228.0);
 
-        // Secondary readings: below the main label, at the top, at the bottom.
-        let slots = [(24.0, 272.0), (24.0, 94.0), (20.0, 300.0)];
+        // Secondary readings: the first below the main label, the next one or
+        // two at the top, a last one at the bottom edge.
+        let top: &[(f32, f64)] = if rest.len() >= 3 {
+            &[(20.0, 64.0), (20.0, 90.0)]
+        } else {
+            &[(22.0, 94.0)]
+        };
+        let slots: Vec<(f32, f64)> = std::iter::once((24.0, 272.0))
+            .chain(top.iter().copied())
+            .chain(std::iter::once((20.0, 300.0)))
+            .collect();
         for (field, &(size, baseline)) in rest.iter().zip(&slots) {
             let label = format!("{} ", field.label());
             let value = format!("{}{}", field.number(r), field.unit());

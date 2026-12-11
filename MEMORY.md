@@ -4,18 +4,17 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 
 ## Estado
 
-- Fases 0-2 cerradas y probadas (2026-12-11): lectura, control manual y daemon. Plan y pendientes en `todo.md`,
+- Fases 0-2 cerradas y probadas (2026-12-11): lectura, control manual y daemon. Plan en `todo.md`,
   historial en `CHANGELOG.md`.
 - **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
   binario en `/usr/local/bin`, config en `/usr/local/etc/kraken-mac.toml`, log en
-  `/var/log/kraken-mac.log`).
-- Reinicio probado (2026-12-11): arranca ~15 s antes del login y al apagar deja la curva base.
-  Reposo/despertar sin probar: el
-  Ryzentosh nunca tuvo un sleep estable y Luis no lo usa (enciende/apaga). No perseguirlo.
-- Fase 3a hecha: `kraken-mac lcd` (modo líquido de fábrica, brillo, orientación). La Kraken guarda
-  brillo 50 % y orientación 270° (de Windows), y se ve bien. Siguiente: investigar si los
-  "buckets" de imágenes son flash y su desgaste antes de refrescar una imagen con la CPU.
-- Fase 4: Luis quiere app de barra de menús con ajustes de LCD y editor gráfico de curvas.
+  `/var/log/kraken-mac.log`). Reinicio probado: arranca ~15 s antes del login.
+- Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
+  perseguirlo.
+- Fase 3 (LCD) hecha en código: dashboard con anillo (Luis lo aprueba en la pantalla real).
+  Pendiente: reinstalar y verlo actualizarse con carga.
+- Fase 4: Luis quiere app de barra de menús con casillas para elegir los datos de la LCD, brillo, y
+  editor gráfico de curvas.
 
 ## Hardware y hechos medidos
 
@@ -26,7 +25,10 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C. Ruido "muy tolerable" (Luis).
 - `yes > /dev/null` no sirve como prueba de carga: casi todo es tiempo de sistema y la CPU no pasa
   de ~59 °C.
-- Consumo del daemon: binario de ~650 KB, ~4 MB de RSS, ~0 % de CPU.
+- Consumo del daemon: binario de ~900 KB (con fuentes), ~4 MB de RSS, ~0 % de CPU.
+- LCD: memoria de imágenes volátil (no flash, sin desgaste); imágenes por la interfaz USB 0
+  (vendor, bulk OUT) con `nusb`; ~90 ms por imagen de 320x320. Brillo 50 % y orientación 270° los
+  guarda la Kraken.
 
 ## Decisiones vigentes
 

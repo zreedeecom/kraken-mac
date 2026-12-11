@@ -61,8 +61,10 @@ fans up to ~1750 rpm at 100 %.
       uploads one image per frame; Linux projects refresh every 0.5-5 s without wear reports
 - [x] Bulk endpoint on macOS while hidapi holds the HID interface: vendor interface 0 is unclaimed,
       `nusb` claims it; 320x320 upload in ~90 ms; orientation test pattern correct at 270°
-- [ ] Render a 320x320 dashboard (CPU temp, liquid temp, rpm) with a bitmap font, minimal deps
-- [ ] 👀 Check the dashboard on the LCD
+- [x] Render a 320x320 dashboard: gauge ring + Inter (OFL, subset to ~10 KB per weight) via `fontdue`;
+      fields configurable under `[lcd]`, default cpu, liquid, pump_rpm, fan_rpm
+- [x] 👀 Check the dashboard on the LCD (one-shot): Luis likes it
+- [ ] 👀 Reinstall and watch it update live under load
 
 ## Phase 4: polish and release (optional)
 
