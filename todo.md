@@ -13,17 +13,19 @@ Legend: 👀 = hardware checkpoint, needs Luis to look at the device or listen t
 - [x] Find CPU temperature: SMCProcessorAMD publishes `TC0P` (sp78); `TG0*` is the GPU
 - [x] SMC reader via IOKit FFI; configurable key with auto-detect (AMD and Intel Hackintosh)
 - [x] `kraken-mac status` prints everything
-- [ ] 👀 Luis confirms the numbers look sane (compare liquid temp with the LCD)
+- [x] 👀 Luis confirms the numbers look sane (compare liquid temp with the LCD)
 
 ## Phase 1: manual control
 
-Firmware 5.11.0. Default state seen on macOS: pump 30 % (~1180 rpm), fans 20 % (~500 rpm).
+Firmware 5.11.0. Without a host the firmware follows its own liquid-temperature curve: pump 25-30 %
+(~920-1180 rpm) and fans 20 % (~500 rpm) at 29 °C liquid. Measured range: pump up to ~2575 rpm,
+fans up to ~1750 rpm at 100 %.
 
 - [x] Write a flat 40-point curve (`0x72 <channel> 0x00 0x00` + duty for 20..59 °C)
 - [x] `set <pump|fan> <duty>` with safety floors at the firmware defaults (pump 30 %, fans 20 %)
-- [ ] 👀 Fans at 30 % vs 100 %: audible change, RPM follows in `status`
-- [ ] 👀 Pump at 30 % vs 100 %
-- [ ] `restore`: write a sane liquid-based curve to firmware
+- [x] 👀 Fans 20 % -> 100 %: ~500 -> ~1750 rpm
+- [x] 👀 Pump 100 %: ~2575 rpm, silent according to Luis
+- [x] `restore`: baseline liquid curves (pump 40 % -> 100 % at 30-40 °C, fans 20 % -> 100 % at 30-45 °C)
 
 ## Phase 2: daemon
 

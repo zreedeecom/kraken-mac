@@ -21,6 +21,7 @@ pub type Report = [u8; REPORT_LEN];
 
 /// The firmware keeps one duty curve per channel, indexed by liquid
 /// temperature: one duty value for each degree from 20 to 59 °C.
+pub const CURVE_MIN_C: u8 = 20;
 pub const CURVE_POINTS: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

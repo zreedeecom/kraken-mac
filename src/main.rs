@@ -1,3 +1,4 @@
+mod curve;
 mod kraken;
 mod smc;
 
@@ -9,6 +10,7 @@ kraken-mac: NZXT Kraken Z control for macOS
 Usage:
   kraken-mac status [--trace]       Show device and sensor status (read-only)
   kraken-mac set <pump|fan> <DUTY>  Set a fixed duty in % (clamped: pump 30-100, fan 20-100)
+  kraken-mac restore                Load the safe liquid-temperature baseline curves
   kraken-mac smc-dump [PREFIX]      List numeric SMC keys (find the CPU temperature key)
 ";
 
@@ -20,6 +22,7 @@ fn main() -> Result<()> {
             args.get(1).map(String::as_str),
             args.get(2).map(String::as_str),
         ),
+        Some("restore") => restore(),
         Some("smc-dump") => smc_dump(args.get(1).map(String::as_str)),
         Some("-h" | "--help") | None => {
             print!("{USAGE}");
@@ -89,6 +92,30 @@ fn set(channel: Option<&str>, duty: Option<&str>) -> Result<()> {
         println!(
             "  pump {:>5} rpm {:>3} %   fans {:>5} rpm {:>3} %",
             s.pump_rpm, s.pump_duty, s.fan_rpm, s.fan_duty
+        );
+    }
+    Ok(())
+}
+
+fn restore() -> Result<()> {
+    let api = hidapi::HidApi::new()?;
+    let mut kraken = kraken::Kraken::open(&api)?;
+    kraken.initialize()?;
+    kraken.set_curve(
+        kraken::Channel::Pump,
+        &curve::firmware_curve(curve::BASELINE_PUMP),
+    )?;
+    kraken.set_curve(
+        kraken::Channel::Fan,
+        &curve::firmware_curve(curve::BASELINE_FAN),
+    )?;
+    println!("Baseline curves loaded. Watching speeds for 6 s:");
+    for _ in 0..3 {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let s = kraken.status()?;
+        println!(
+            "  liquid {:.1} °C   pump {:>5} rpm {:>3} %   fans {:>5} rpm {:>3} %",
+            s.liquid_c, s.pump_rpm, s.pump_duty, s.fan_rpm, s.fan_duty
         );
     }
     Ok(())
