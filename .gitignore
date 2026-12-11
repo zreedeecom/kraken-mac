@@ -3,3 +3,5 @@
 *.log
 # local, machine-specific config
 /config.local.toml
+/app/.build
+/app/build
