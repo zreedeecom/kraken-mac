@@ -9,6 +9,8 @@ keywords = ["nzxt", "kraken", "macos", "fan-control", "hackintosh"]
 categories = ["command-line-utilities", "hardware-support"]
 
 [dependencies]
+anyhow = "1.0.105"
+hidapi = { version = "2.6.7", default-features = false }
 
 [profile.release]
 opt-level = 3

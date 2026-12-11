@@ -1,0 +1,137 @@
+//! HID protocol for the NZXT Kraken Z3 family (Z53, Z63, Z73).
+//!
+//! Protocol knowledge comes from liquidctl (`driver/kraken3.py`) and liquidtux
+//! (`nzxt-kraken3.c`). All messages are 64-byte HID reports without report IDs.
+
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, bail};
+use hidapi::{HidApi, HidDevice};
+
+pub const VENDOR_ID: u16 = 0x1e71;
+pub const PRODUCT_ID_Z3: u16 = 0x3008;
+
+const REPORT_LEN: usize = 64;
+const READ_TIMEOUT: Duration = Duration::from_millis(1000);
+
+/// Device status update interval in firmware units: 1 + round((secs - 0.5) / 0.25).
+const UPDATE_INTERVAL_500MS: u8 = 1;
+
+pub type Report = [u8; REPORT_LEN];
+
+#[derive(Debug, Clone, Copy)]
+pub struct Status {
+    pub liquid_c: f64,
+    pub pump_rpm: u16,
+    pub pump_duty: u8,
+    pub fan_rpm: u16,
+    pub fan_duty: u8,
+}
+
+impl Status {
+    fn parse(r: &Report) -> Result<Self> {
+        if r[15] == 0xff && r[16] == 0xff {
+            bail!("invalid liquid temperature reading (firmware fault?)");
+        }
+        Ok(Self {
+            liquid_c: r[15] as f64 + r[16] as f64 / 10.0,
+            pump_rpm: u16::from_le_bytes([r[17], r[18]]),
+            pump_duty: r[19],
+            fan_rpm: u16::from_le_bytes([r[23], r[24]]),
+            fan_duty: r[25],
+        })
+    }
+}
+
+pub struct Kraken {
+    dev: HidDevice,
+    /// Print every report sent and received (for protocol debugging).
+    pub trace: bool,
+}
+
+impl Kraken {
+    pub fn open(api: &HidApi) -> Result<Self> {
+        let dev = api
+            .open(VENDOR_ID, PRODUCT_ID_Z3)
+            .context("could not open the Kraken Z (USB 1e71:3008); is it connected?")?;
+        Ok(Self { dev, trace: false })
+    }
+
+    /// Configure status reporting and return the firmware version.
+    pub fn initialize(&mut self) -> Result<(u8, u8, u8)> {
+        self.drain()?;
+        self.write(&[0x70, 0x02, 0x01, 0xb8, UPDATE_INTERVAL_500MS])?;
+        self.write(&[0x70, 0x01])?;
+        let r = self.request(&[0x10, 0x01], [0x11, 0x01])?;
+        Ok((r[0x11], r[0x12], r[0x13]))
+    }
+
+    pub fn status(&mut self) -> Result<Status> {
+        let r = self.request(&[0x74, 0x01], [0x75, 0x01])?;
+        Status::parse(&r)
+    }
+
+    /// Send a command and wait for the reply starting with `reply`, skipping
+    /// any unsolicited reports the device pushes in between.
+    pub fn request(&mut self, cmd: &[u8], reply: [u8; 2]) -> Result<Report> {
+        self.drain()?;
+        self.write(cmd)?;
+        let deadline = Instant::now() + READ_TIMEOUT;
+        while Instant::now() < deadline {
+            if let Some(r) = self.read(deadline - Instant::now())?
+                && r[..2] == reply
+            {
+                return Ok(r);
+            }
+        }
+        bail!(
+            "timed out waiting for reply {:02x} {:02x}",
+            reply[0],
+            reply[1]
+        )
+    }
+
+    fn write(&mut self, data: &[u8]) -> Result<()> {
+        let mut buf = [0u8; REPORT_LEN];
+        buf[..data.len()].copy_from_slice(data);
+        if self.trace {
+            eprintln!("-> {}", hex(&buf));
+        }
+        // The device uses no report IDs: hidapi sends the buffer as-is when
+        // the first byte is non-zero, which is always the case for commands.
+        self.dev.write(&buf).context("HID write failed")?;
+        Ok(())
+    }
+
+    fn read(&mut self, timeout: Duration) -> Result<Option<Report>> {
+        let mut buf = [0u8; REPORT_LEN];
+        let ms = timeout.as_millis().min(i32::MAX as u128) as i32;
+        let n = self
+            .dev
+            .read_timeout(&mut buf, ms)
+            .context("HID read failed")?;
+        if n == 0 {
+            return Ok(None);
+        }
+        if self.trace {
+            eprintln!("<- {}", hex(&buf[..n]));
+        }
+        Ok(Some(buf))
+    }
+
+    /// Discard pending input reports.
+    fn drain(&mut self) -> Result<()> {
+        while self.read(Duration::ZERO)?.is_some() {}
+        Ok(())
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    // Trim trailing zero padding to keep traces readable.
+    let end = bytes.iter().rposition(|&b| b != 0).map_or(0, |i| i + 1);
+    bytes[..end]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}

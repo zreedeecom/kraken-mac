@@ -6,16 +6,19 @@ Legend: 👀 = hardware checkpoint, needs Luis to look at the device or listen t
 
 ## Phase 0: read-only probe
 
-- [ ] HID access with `hidapi`: open `1e71:3008`, send init (`0x70 0x02 ...`, `0x70 0x01`)
-- [ ] Read firmware version (`0x10 0x01` -> reply `0x11 0x01`)
-- [ ] Status (`0x74 0x01` -> reply `0x75 0x01`?): liquid temp, pump rpm/duty, fan rpm/duty
-- [ ] Match replies by header and drain unsolicited reports; log raw headers on first run
-- [ ] Find CPU temperature: inspect `ioreg` and enumerate SMC keys, pick plausible `T*` keys
-- [ ] SMC reader via IOKit FFI; configurable key with auto-detect (AMD and Intel Hackintosh)
-- [ ] `kraken-mac status` prints everything
+- [x] HID access with `hidapi`: open `1e71:3008`, send init (`0x70 0x02 ...`, `0x70 0x01`)
+- [x] Read firmware version (`0x10 0x01` -> reply `0x11 0x01`)
+- [x] Status (`0x74 0x01` -> reply `0x75 0x01`): liquid temp, pump rpm/duty, fan rpm/duty
+- [x] Match replies by header and drain unsolicited reports; log raw headers on first run
+- [x] Find CPU temperature: SMCProcessorAMD publishes `TC0P` (sp78); `TG0*` is the GPU
+- [x] SMC reader via IOKit FFI; configurable key with auto-detect (AMD and Intel Hackintosh)
+- [x] `kraken-mac status` prints everything
 - [ ] 👀 Luis confirms the numbers look sane (compare liquid temp with the LCD)
 
 ## Phase 1: manual control
+
+Firmware 5.11.0. Default state seen on macOS: pump 30 % (~1180 rpm), fans 20 % (~500 rpm).
+
 
 - [ ] Write a flat 40-point curve (`0x72 <channel> 0x00 0x00` + duty for 20..59 °C)
 - [ ] `set-fan <duty>` / `set-pump <duty>` with safety clamps (pump floor ~50-60 %)
