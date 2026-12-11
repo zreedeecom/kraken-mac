@@ -12,8 +12,9 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Reposo/despertar sin probar: el Ryzentosh nunca tuvo un sleep estable y Luis no lo usa. No
   perseguirlo.
 - Fase 4: socket de control y app de barra de menús (`app/`, SwiftUI, 11 MB) hechos y probados con
-  Luis (2026-12-11); app en /Applications. Queda: login tras reinicio, publicar en GitHub (sin
-  prisa). Las curvas actuales son las que Luis tocó desde la app.
+  Luis (2026-12-11); app en /Applications. Publicado: github.com/zreedeecom/kraken-mac (público).
+  Queda: login tras reinicio, Developer ID y Homebrew (ver `todo.md`). Las curvas actuales son de
+  Luis (zona 50-60 °C más pronunciada a propósito): no tocarlas.
 
 ## Hardware y hechos medidos
 
