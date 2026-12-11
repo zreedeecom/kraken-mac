@@ -1,0 +1,55 @@
+# kraken-mac: plan
+
+Fan, pump and LCD control for NZXT Kraken Z (Z53/Z63/Z73) on macOS.
+
+Legend: 👀 = hardware checkpoint, needs Luis to look at the device or listen to the fans.
+
+## Phase 0: read-only probe
+
+- [ ] HID access with `hidapi`: open `1e71:3008`, send init (`0x70 0x02 ...`, `0x70 0x01`)
+- [ ] Read firmware version (`0x10 0x01` -> reply `0x11 0x01`)
+- [ ] Status (`0x74 0x01` -> reply `0x75 0x01`?): liquid temp, pump rpm/duty, fan rpm/duty
+- [ ] Match replies by header and drain unsolicited reports; log raw headers on first run
+- [ ] Find CPU temperature: inspect `ioreg` and enumerate SMC keys, pick plausible `T*` keys
+- [ ] SMC reader via IOKit FFI; configurable key with auto-detect (AMD and Intel Hackintosh)
+- [ ] `kraken-mac status` prints everything
+- [ ] 👀 Luis confirms the numbers look sane (compare liquid temp with the LCD)
+
+## Phase 1: manual control
+
+- [ ] Write a flat 40-point curve (`0x72 <channel> 0x00 0x00` + duty for 20..59 °C)
+- [ ] `set-fan <duty>` / `set-pump <duty>` with safety clamps (pump floor ~50-60 %)
+- [ ] 👀 Fans at 30 % vs 100 %: audible change, RPM follows in `status`
+- [ ] 👀 Pump at 60 % vs 100 %
+- [ ] `restore`: write a sane liquid-based curve to firmware
+
+## Phase 2: daemon
+
+- [ ] TOML config: curves for pump/fan (CPU and liquid), polling interval, limits
+- [ ] Control loop: single thread, sole owner of the HID handle
+- [ ] Firmware curve = max(CPU-derived duty, liquid baseline curve), so the device keeps ramping if
+      the daemon dies
+- [ ] Smoothing + hysteresis + deadband; only write when the target really changes
+- [ ] Sensor failure -> high duty; emergency thresholds -> 100 %
+- [ ] Restore baseline curve on SIGTERM / SIGINT
+- [ ] Re-init after wake from sleep and on USB reconnect
+- [ ] launchd: LaunchDaemon (runs before login) with KeepAlive; `install` / `uninstall` commands
+- [ ] 👀 Stress test (CPU load) and watch the ramp up and down
+- [ ] Measure memory/CPU footprint
+
+## Phase 3: LCD
+
+- [ ] Built-in liquid temperature mode (`0x38 0x01 0x02 0x00`)
+- [ ] Brightness and orientation
+- [ ] 👀 Check the LCD
+- [ ] Research before streaming custom images: are buckets flash? wear? streaming mode? safe rate?
+- [ ] Bulk endpoint on macOS while hidapi holds the HID interface
+- [ ] Render a 320x320 dashboard (CPU temp, liquid temp, rpm) with a bitmap font, minimal deps
+- [ ] 👀 Check the dashboard on the LCD
+
+## Phase 4: polish and release (optional)
+
+- [ ] Menu bar app talking to the daemon over a Unix socket
+- [ ] Ad-hoc signing for personal use; Developer ID + notarization later
+- [ ] Homebrew tap, GitHub releases
+- [ ] Docs: install, config, troubleshooting, adding other Kraken models
