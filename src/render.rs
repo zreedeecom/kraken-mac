@@ -149,9 +149,18 @@ impl Renderer {
 
     /// Render an upright frame (R, G, B, 0 per pixel).
     pub fn render(&self, fields: &[Field], r: &Readings) -> Vec<u8> {
-        let mut c = Canvas::new();
+        let mut frame = Vec::new();
+        self.render_into(fields, r, &mut frame);
+        frame
+    }
+
+    /// Render into `frame`, reusing its allocation.
+    pub fn render_into(&self, fields: &[Field], r: &Readings, frame: &mut Vec<u8>) {
+        frame.clear();
+        frame.resize(FRAME_BYTES, 0);
+        let mut c = Canvas { px: frame };
         let Some((&main, rest)) = fields.split_first() else {
-            return c.into_frame();
+            return;
         };
 
         let fill = main.gauge(r) as f64 / 100.0;
@@ -203,7 +212,6 @@ impl Renderer {
                 baseline,
             );
         }
-        c.into_frame()
     }
 
     fn width(&self, font: &Font, text: &str, size: f32) -> f64 {
@@ -270,22 +278,18 @@ fn gauge_colour(fill: f64) -> Rgb {
     }
 }
 
-struct Canvas {
-    px: Vec<Rgb>,
+/// Drawing surface over a frame buffer (R, G, B, 0 per pixel).
+struct Canvas<'a> {
+    px: &'a mut [u8],
 }
 
-impl Canvas {
-    fn new() -> Self {
-        Self {
-            px: vec![[0, 0, 0]; SIZE * SIZE],
-        }
-    }
-
+impl Canvas<'_> {
     fn blend(&mut self, x: i64, y: i64, colour: Rgb, alpha: f64) {
         if alpha <= 0.0 || x < 0 || y < 0 || x >= SIZE as i64 || y >= SIZE as i64 {
             return;
         }
-        let p = &mut self.px[y as usize * SIZE + x as usize];
+        let i = (y as usize * SIZE + x as usize) * 4;
+        let p = &mut self.px[i..i + 3];
         let a = alpha.min(1.0);
         for i in 0..3 {
             p[i] = (p[i] as f64 * (1.0 - a) + colour[i] as f64 * a).round() as u8;
@@ -319,14 +323,6 @@ impl Canvas {
                 }
             }
         }
-    }
-
-    fn into_frame(self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(FRAME_BYTES);
-        for [r, g, b] in self.px {
-            out.extend_from_slice(&[r, g, b, 0]);
-        }
-        out
     }
 }
 

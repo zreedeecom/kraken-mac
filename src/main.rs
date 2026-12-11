@@ -206,7 +206,7 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
             let frame = render::Renderer::new().render(&fields, &readings);
             let mut lcd = lcd::Lcd::open()?;
             lcd.reset(&mut kraken)?;
-            lcd.show(&mut kraken, &lcd::rotate(&frame, info.orientation))?;
+            lcd.show(&mut kraken, &mut lcd::rotate(&frame, info.orientation))?;
             println!(
                 "dashboard shown once (cpu {:.1} °C)",
                 readings.cpu.unwrap_or(f64::NAN)
@@ -215,9 +215,9 @@ fn lcd(action: Option<&str>, value: Option<&str>, trace: bool) -> Result<()> {
         Some("test") => {
             let mut lcd = lcd::Lcd::open()?;
             lcd.reset(&mut kraken)?;
-            let frame = lcd::rotate(&lcd::test_pattern(), info.orientation);
+            let mut frame = lcd::rotate(&lcd::test_pattern(), info.orientation);
             let t = std::time::Instant::now();
-            lcd.show(&mut kraken, &frame)?;
+            lcd.show(&mut kraken, &mut frame)?;
             println!("test pattern uploaded in {} ms", t.elapsed().as_millis());
         }
         Some("brightness") => {

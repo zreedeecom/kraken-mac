@@ -64,7 +64,11 @@ fans up to ~1750 rpm at 100 %.
 - [x] Render a 320x320 dashboard: gauge ring + Inter (OFL, subset to ~10 KB per weight) via `fontdue`;
       fields configurable under `[lcd]`, default cpu, liquid, pump_rpm, fan_rpm
 - [x] 👀 Check the dashboard on the LCD (one-shot): Luis likes it
-- [ ] 👀 Reinstall and watch it update live under load
+- [x] 👀 Reinstalled; load test: CPU 78 °C, fans 68 %, pump 93 %, no LCD errors in the log
+- [x] Memory: RSS 4 MB -> 15-19 MB with the LCD, stable over time (no leak). Frame buffers now
+      reused and the frame sent in one bulk transfer instead of 800 x 512 B
+- [ ] 👀 Reinstall: check the single-transfer upload works on the device and measure RSS again;
+      if still high, find out what nusb/IOKit loads
 
 ## Phase 4: polish and release (optional)
 

@@ -18,7 +18,6 @@ pub const SIZE: usize = 320;
 pub const FRAME_BYTES: usize = SIZE * SIZE * 4;
 
 const BULK_INTERFACE: u8 = 0;
-const CHUNK: usize = 512;
 const TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Upload header: fixed magic, then image type (0x02 = static) and length.
@@ -76,7 +75,9 @@ impl Lcd {
     }
 
     /// Upload a frame into the spare bucket and switch the screen to it.
-    pub fn show(&mut self, k: &mut Kraken, frame: &[u8]) -> Result<()> {
+    /// The frame is sent without copying and handed back afterwards, so the
+    /// caller can reuse its allocation.
+    pub fn show(&mut self, k: &mut Kraken, frame: &mut Vec<u8>) -> Result<()> {
         assert_eq!(frame.len(), FRAME_BYTES);
         let bucket = BUCKETS[self.next];
         let addr_kb = self.next as u16 * BUCKET_KB;
@@ -94,10 +95,9 @@ impl Lcd {
         header.extend_from_slice(&MAGIC);
         header.extend_from_slice(&[0x02, 0x00, 0x00, 0x00]);
         header.extend_from_slice(&(FRAME_BYTES as u32).to_le_bytes());
-        self.bulk(&header)?;
-        for chunk in frame.chunks(CHUNK) {
-            self.bulk(chunk)?;
-        }
+        self.bulk(header)?;
+        // One transfer for the whole frame; the host splits it into packets.
+        *frame = self.bulk(std::mem::take(frame))?;
 
         k.transfer_end()?;
         if !k.bucket_show(bucket)? {
@@ -107,25 +107,34 @@ impl Lcd {
         Ok(())
     }
 
-    fn bulk(&mut self, data: &[u8]) -> Result<()> {
+    /// Send `data` and return its buffer for reuse.
+    fn bulk(&mut self, data: Vec<u8>) -> Result<Vec<u8>> {
+        let len = data.len();
         let done = self.ep.transfer_blocking(Buffer::from(data), TIMEOUT);
-        done.status.context("bulk transfer to the LCD failed")?;
-        if done.actual_len != data.len() {
-            bail!(
-                "short bulk transfer: {} of {} bytes",
-                done.actual_len,
-                data.len()
-            );
+        let actual = done.actual_len;
+        let buffer = done
+            .into_result()
+            .context("bulk transfer to the LCD failed")?;
+        if actual != len {
+            bail!("short bulk transfer: {actual} of {len} bytes");
         }
-        Ok(())
+        Ok(buffer.into_vec())
     }
 }
 
 /// Rotate a square RGBX frame clockwise by `degrees` (0, 90, 180, 270), to
 /// match the orientation the LCD is set to.
 pub fn rotate(frame: &[u8], degrees: u16) -> Vec<u8> {
+    let mut out = Vec::new();
+    rotate_into(frame, degrees, &mut out);
+    out
+}
+
+/// Like `rotate`, reusing `out`'s allocation.
+pub fn rotate_into(frame: &[u8], degrees: u16, out: &mut Vec<u8>) {
     let n = SIZE;
-    let mut out = vec![0u8; frame.len()];
+    out.clear();
+    out.resize(frame.len(), 0);
     for r in 0..n {
         for c in 0..n {
             let (sr, sc) = match degrees {
@@ -138,7 +147,6 @@ pub fn rotate(frame: &[u8], degrees: u16) -> Vec<u8> {
             out[d..d + 4].copy_from_slice(&frame[s..s + 4]);
         }
     }
-    out
 }
 
 /// Orientation test pattern: top half red, bottom half blue, with a white bar

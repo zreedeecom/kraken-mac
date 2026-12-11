@@ -26,6 +26,9 @@ pub struct Screen {
     last_key: Option<String>,
     last_upload: Option<Instant>,
     retry_at: Option<Instant>,
+    /// Frame buffers reused for every upload.
+    canvas: Vec<u8>,
+    frame: Vec<u8>,
 }
 
 impl Screen {
@@ -39,6 +42,8 @@ impl Screen {
             last_key: None,
             last_upload: None,
             retry_at: None,
+            canvas: Vec::new(),
+            frame: Vec::new(),
         }
     }
 
@@ -101,11 +106,12 @@ impl Screen {
             .renderer
             .as_ref()
             .expect("dashboard mode has a renderer");
-        let frame = lcd::rotate(
-            &renderer.render(&self.cfg.fields, readings),
-            self.orientation,
-        );
-        self.lcd.as_mut().expect("opened above").show(k, &frame)?;
+        renderer.render_into(&self.cfg.fields, readings, &mut self.canvas);
+        lcd::rotate_into(&self.canvas, self.orientation, &mut self.frame);
+        self.lcd
+            .as_mut()
+            .expect("opened above")
+            .show(k, &mut self.frame)?;
         self.last_key = Some(key);
         self.last_upload = Some(Instant::now());
         Ok(())
