@@ -4,12 +4,13 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 
 ## Estado
 
-- Fases 0-2 cerradas (2026-12-11): lectura, control manual y daemon. Plan y pendientes en `todo.md`,
+- Fases 0-2 cerradas y probadas (2026-12-11): lectura, control manual y daemon. Plan y pendientes en `todo.md`,
   historial en `CHANGELOG.md`.
 - **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
   binario en `/usr/local/bin`, config en `/usr/local/etc/kraken-mac.toml`, log en
   `/var/log/kraken-mac.log`).
-- Pendiente de fase 2: probar reinicio (arranque antes del login). Reposo/despertar sin probar: el
+- Reinicio probado (2026-12-11): arranca ~15 s antes del login y al apagar deja la curva base.
+  Reposo/despertar sin probar: el
   Ryzentosh nunca tuvo un sleep estable y Luis no lo usa (enciende/apaga). No perseguirlo.
 - Siguiente: fase 3, LCD. Primero modo líquido de fábrica, brillo y orientación; antes de subir
   imágenes periódicas, investigar si los "buckets" son flash y su desgaste.

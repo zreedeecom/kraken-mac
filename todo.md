@@ -43,7 +43,8 @@ fans up to ~1750 rpm at 100 %.
       20 % / 40 % ~40 s after the load stops
 - [x] Footprint: 650 KB binary, 3.5 MB RSS, ~0 % CPU
 - [x] 👀 Installed with sudo; load test with the service: fans 20 -> 62 %, noise "very tolerable"
-- [ ] 👀 Reboot: check it starts before login
+- [x] 👀 Reboot: daemon up 12 s after kernel boot and 15 s before login (Dock); clean stop on
+      shutdown restored the baseline
 - [ ] Sleep/wake: untested (this Ryzentosh has no stable sleep); the wake re-init and the duty
       mismatch check stay as defensive code
 
