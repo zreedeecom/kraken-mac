@@ -9,7 +9,8 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - **Instalado en el Ryzentosh** como LaunchDaemon (`/Library/LaunchDaemons/kraken-mac.plist`,
   binario en `/usr/local/bin`, config en `/usr/local/etc/kraken-mac.toml`, log en
   `/var/log/kraken-mac.log`).
-- Pendiente de fase 2: probar reinicio (arranque antes del login) y reposo/despertar con Luis.
+- Pendiente de fase 2: probar reinicio (arranque antes del login). Reposo/despertar sin probar: el
+  Ryzentosh nunca tuvo un sleep estable y Luis no lo usa (enciende/apaga). No perseguirlo.
 - Siguiente: fase 3, LCD. Primero modo líquido de fábrica, brillo y orientación; antes de subir
   imágenes periódicas, investigar si los "buckets" son flash y su desgaste.
 
@@ -19,7 +20,7 @@ Estado actual del proyecto. Solo lo vigente; máximo ~50-60 líneas.
 - Temperatura de CPU: clave SMC `TC0P` (sp78) de SMCProcessorAMD. `TG0*` es la GPU.
 - Sin host, el firmware sigue su propia curva por líquido: bomba 25-30 %, ventiladores 20 %.
 - Al 100 %: bomba ~2575 rpm (silenciosa según Luis), ventiladores ~1750 rpm.
-- Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C.
+- Carga real (openssl, 16 hilos): CPU ~80 °C, líquido ~30 °C. Ruido "muy tolerable" (Luis).
 - `yes > /dev/null` no sirve como prueba de carga: casi todo es tiempo de sistema y la CPU no pasa
   de ~59 °C.
 - Consumo del daemon: binario de ~650 KB, ~4 MB de RSS, ~0 % de CPU.

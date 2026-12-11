@@ -42,7 +42,10 @@ fans up to ~1750 rpm at 100 %.
 - [x] 👀 Stress test: 16 threads (openssl) -> CPU 79 °C, fans 75 % / pump 97 % in ~20 s; back to
       20 % / 40 % ~40 s after the load stops
 - [x] Footprint: 650 KB binary, 3.5 MB RSS, ~0 % CPU
-- [ ] 👀 Install with sudo, reboot, check it starts before login and survives sleep/wake
+- [x] 👀 Installed with sudo; load test with the service: fans 20 -> 62 %, noise "very tolerable"
+- [ ] 👀 Reboot: check it starts before login
+- [ ] Sleep/wake: untested (this Ryzentosh has no stable sleep); the wake re-init and the duty
+      mismatch check stay as defensive code
 
 - [ ] Log rotation for /var/log/kraken-mac.log (launchd keeps the file open: newsyslog alone
       won't do; maybe log to a file the daemon reopens, or keep volume low)
