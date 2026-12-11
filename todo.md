@@ -74,8 +74,9 @@ fans up to ~1750 rpm at 100 %.
 - [x] Daemon side: control socket `/var/run/kraken-mac.sock` (JSON lines, protocol 1), reads
       open, writes for admin group; validates, saves atomically, hot-reloads (LCD mode included);
       `kraken-mac ctl`; stricter validation (emergency bounds, no duplicate fields)
-- [ ] 👀 Reinstall and check: `ctl status`, `ctl reload`, `lcd orientation` through the service,
-      mode switch dashboard -> liquid -> dashboard via `ctl set-config`
+- [x] 👀 Reinstalled: socket root-owned 0666, `ctl status` as user, orientation 0/270 through the
+      service redraws the dashboard, dashboard -> liquid -> dashboard via `ctl set-config` (Luis
+      saw each), no LCD errors, RSS 6.3 MB
 - [ ] Menu bar app (SwiftUI, SwiftPM, `app/`, macOS 13+, ad-hoc signed `.app` via `build.sh`):
   - live status in the menu bar, clear message if the service is missing or the protocol differs
   - LCD: mode, main reading + up to 4 secondary checkboxes, brightness, orientation
